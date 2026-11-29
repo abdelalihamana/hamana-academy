@@ -872,6 +872,7 @@ window.verifyAdminCode = async () => {
             showToast(result.error || "الكود غير صحيح، يرجى المحاولة مرة أخرى", "error");
         }
     } catch (e) {
+      console.error("Verify 2FA Error:", e);
         showToast("حدث خطأ في الاتصال بالخادم", "error");
     }
     
