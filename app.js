@@ -89,8 +89,30 @@ window.enableNotifications = async () => {
 };
 
 const usersCol = collection(db, 'physics_db', 'public', 'profiles');
+const leaderboardCol = collection(db, 'physics_db', 'public', 'leaderboard');
 const programCol = collection(db, 'physics_db', 'public', 'curriculum');
 const chatsPath = 'physics_db/public/chats';
+
+// 🏆 دالة مزامنة مستند التلميذ في لوحة الشرف العامة (البيانات غير الحساسة فقط)
+const syncStudentLeaderboard = async (username, data) => {
+    if (!username || !data || data.role === 'admin') return;
+    const lbRef = doc(leaderboardCol, username);
+    try {
+        if (data.approved === true) {
+            await setDoc(lbRef, {
+                displayName: username.replace(/_/g, ' '),
+                level: data.level || '',
+                xp: typeof data.xp === 'number' ? data.xp : 0,
+                approved: true
+            });
+        } else {
+            await deleteDoc(lbRef);
+        }
+    } catch (e) {
+        console.error("Leaderboard Sync Error:", e);
+    }
+};
+
 
 const XP_PER_ITEM = 10;
 let isAuthReady = false;
@@ -1049,6 +1071,8 @@ window.handleAuth = async () => {
                     await signOut(auth);
                 } else {
                     await checkAndUpdateStreak(userRef, window.currentUserRecord);
+                  await syncStudentLeaderboard(username, window.currentUserRecord);
+
                     document.getElementById('display-username').innerText = username.replace(/_/g, ' ');
                     document.getElementById('student-level-display').innerText = levelNames[window.currentUserRecord.level] || "مستوى غير محدد";
                     
@@ -1241,6 +1265,8 @@ onAuthStateChanged(auth, async (user) => {
                         await signOut(auth);
                     } else {
                         await checkAndUpdateStreak(userRef, window.currentUserRecord);
+                      await syncStudentLeaderboard(username, window.currentUserRecord);
+
                         document.getElementById('display-username').innerText = username.replace(/_/g, ' ');
                         document.getElementById('student-level-display').innerText = levelNames[window.currentUserRecord.level] || "مستوى غير محدد";
                         
@@ -1623,10 +1649,10 @@ window.filterSubStudents = (subType) => {
 window.toggleSelectAll = () => { const state = document.getElementById('select-all-cb').checked; document.querySelectorAll('.student-cb').forEach(cb => cb.checked = state); };
 
 window.toggleUserStatus = async (uid, isApproved, phone) => {
-    let safeId = uid.replace(/'/g, "\\'");
     if (isApproved) {
         if(await confirmAction("هل أنت متأكد من إلغاء تفعيل هذا الحساب؟")) {
             await updateDoc(doc(usersCol, uid), { approved: false });
+            await syncStudentLeaderboard(uid, { role: 'student', approved: false });
             showToast("تم إلغاء التفعيل");
             window.loadAdminPage('init'); 
         }
@@ -1640,6 +1666,11 @@ window.toggleUserStatus = async (uid, isApproved, phone) => {
         
         try {
             await updateDoc(doc(usersCol, uid), { approved: true });
+            const studentObj = window.adminUsersList.find(u => u.id === uid);
+            const studentData = studentObj ? studentObj.data : (await getDoc(doc(usersCol, uid))).data();
+            if (studentData) {
+                await syncStudentLeaderboard(uid, { ...studentData, approved: true });
+            }
             showToast("تم تفعيل الحساب بنجاح ✅");
             window.loadAdminPage('init'); 
         } catch(e) {
@@ -1657,27 +1688,62 @@ window.bulkAction = async (action) => {
 
     showToast("جاري تنفيذ الإجراء، يرجى الانتظار...", "success");
 
-    for(let username of checked) {
-        if(action === 'approve') { await updateDoc(doc(usersCol, username), { approved: true }); } 
-        else if (action === 'deactivate') { await updateDoc(doc(usersCol, username), { approved: false }); } 
-        else if (action === 'delete') { await deleteDoc(doc(usersCol, username)); }
+    try {
+        const batch = writeBatch(db);
+        for (let username of checked) {
+            const userRef = doc(usersCol, username);
+            const lbRef = doc(leaderboardCol, username);
+
+            if (action === 'approve') {
+                batch.update(userRef, { approved: true });
+                const studentObj = window.adminUsersList.find(u => u.id === username);
+                if (studentObj && studentObj.data) {
+                    batch.set(lbRef, {
+                        displayName: username.replace(/_/g, ' '),
+                        level: studentObj.data.level || '',
+                        xp: typeof studentObj.data.xp === 'number' ? studentObj.data.xp : 0,
+                        approved: true
+                    });
+                }
+            } else if (action === 'deactivate') {
+                batch.update(userRef, { approved: false });
+                batch.delete(lbRef);
+            } else if (action === 'delete') {
+                batch.delete(userRef);
+                batch.delete(lbRef);
+            }
+        }
+        await batch.commit();
+        showToast(`تم ${actionText} الحسابات المحددة بنجاح 🚀`);
+        document.getElementById('select-all-cb').checked = false;
+        window.loadAdminPage('init');
+    } catch (e) {
+        console.error("Bulk Action Error:", e);
+        showToast("حدث خطأ أثناء تنفيذ الإجراء", "error");
     }
-    showToast(`تم ${actionText} الحسابات المحددة بنجاح 🚀`);
-    document.getElementById('select-all-cb').checked = false;
-    window.loadAdminPage('init'); 
 };
 
 window.loadLeaderboard = async () => {
      if(!window.currentUserRecord || window.currentUserRecord.role === 'admin') return;
      
      try {
-         const q = query(usersCol, where('level', '==', window.currentUserRecord.level), where('approved', '==', true), orderBy('xp', 'desc'), limit(10));
+         const q = query(
+             leaderboardCol,
+             where('level', '==', window.currentUserRecord.level),
+             where('approved', '==', true),
+             orderBy('xp', 'desc'),
+             limit(10)
+         );
          const snap = await getDocs(q);
          window.allStudentsProgress = [];
          snap.forEach(d => {
-              let data = d.data();
-              let currentXp = data.xp || calculateProgressXP(data.level, data, window.currentSections).xp;
-              window.allStudentsProgress.push({ id: d.id, level: data.level, xp: currentXp, approved: data.approved });
+              const data = d.data();
+              window.allStudentsProgress.push({
+                  id: d.id,
+                  displayName: data.displayName || d.id.replace(/_/g, ' '),
+                  level: data.level,
+                  xp: typeof data.xp === 'number' ? data.xp : 0
+              });
          });
          renderLeaderboard();
      } catch(e) { 
@@ -1714,12 +1780,12 @@ const renderLeaderboard = () => {
             medal = `<span class="text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-700 rounded-full w-7 h-7 flex items-center justify-center text-xs font-black">${rank}</span>`; 
         }
         let isMe = student.id === window.currentUserRecord.username;
-        let displayName = student.id.replace(/_/g, ' ');
+        let safeDisplayName = escapeHtml(student.displayName || student.id.replace(/_/g, ' '));
         html += `
             <div class="leaderboard-row flex items-center justify-between p-3 rounded-2xl ${rankClass} ${isMe ? 'ring-2 ring-blue-500 shadow-md scale-[1.02] z-10' : ''}">
                 <div class="flex items-center gap-3">
                     <div class="text-2xl w-6 flex justify-center">${medal}</div>
-                    <div class="text-slate-700 dark:text-slate-200 font-bold text-sm ${isMe ? 'text-blue-700 dark:text-blue-400 font-black' : ''}">${isMe ? 'أنت (بطل المنصة)' : displayName}</div>
+                    <div class="text-slate-700 dark:text-slate-200 font-bold text-sm ${isMe ? 'text-blue-700 dark:text-blue-400 font-black' : ''}">${isMe ? 'أنت (بطل المنصة)' : safeDisplayName}</div>
                 </div>
                 <div class="bg-gradient-to-r from-emerald-400 to-teal-500 text-white px-3 py-1 rounded-lg text-xs font-black shadow-inner flex items-center gap-1">${student.xp} XP</div>
             </div>`;
@@ -2371,7 +2437,9 @@ window.trackLinkClick = async (branchId, cat, lIdx, url) => {
                 window.renderProgramUI(window.currentSections, 'student-program-view', false);
             } else { window.executeStudentSearch(); }
 
-            await updateDoc(doc(usersCol, window.currentUserRecord.username), { clickedLinks: clickedLinks, xp: result.xp });
+           window.currentUserRecord.xp = result.xp;
+await updateDoc(doc(usersCol, window.currentUserRecord.username), { clickedLinks: clickedLinks, xp: result.xp });
+await syncStudentLeaderboard(window.currentUserRecord.username, window.currentUserRecord);
         }
     }
 };
@@ -2871,7 +2939,15 @@ window.upgradeStudentLevel = async (username, currentLevel) => {
                 streak: 0,        
                 passwordResetRequest: false
             });
-
+const studentObj = window.adminUsersList.find(u => u.id === username);
+if (studentObj && studentObj.data?.approved === true) {
+    await syncStudentLeaderboard(username, {
+        role: 'student',
+        approved: true,
+        level: upgradeInfo.next,
+        xp: 0
+    });
+}
             try {
                 const messagesRef = collection(db, chatsPath, username, 'messages');
                 const q = query(messagesRef, limit(100)); 
@@ -2892,10 +2968,46 @@ window.deleteStudentBtn = async (username) => {
     if(await confirmAction(`هل أنت متأكد من حذف الحساب "${username.replace(/_/g, ' ')}" نهائياً؟ لا يمكن التراجع عن هذا الإجراء.`)) {
         try {
             await deleteDoc(doc(usersCol, username));
+          await deleteDoc(doc(leaderboardCol, username)).catch(() => {});
+
             showToast("تم حذف الحساب بنجاح", "success");
             loadAdminPage('init');
         } catch(e) {
             showToast("حدث خطأ أثناء الحذف", "error");
         }
+    }
+};
+window.syncAllLeaderboard = async () => {
+    if (!window.currentUserRecord || window.currentUserRecord.role !== 'admin') return;
+    if (!await confirmAction("هل تريد مزامنة بيانات جميع التلاميذ المفعلين إلى لوحة الشرف الآمنة الجديدة؟")) return;
+
+    showToast("جاري مزامنة لوحة الشرف... يرجى الانتظار", "success");
+    try {
+        const snap = await getDocs(query(usersCol, where('role', '==', 'student'), where('approved', '==', true)));
+        const docs = snap.docs;
+        let syncedCount = 0;
+
+        for (let i = 0; i < docs.length; i += 450) {
+            const batch = writeBatch(db);
+            const chunk = docs.slice(i, i + 450);
+            chunk.forEach(d => {
+                const data = d.data();
+                const currentXp = typeof data.xp === 'number'
+                    ? data.xp
+                    : calculateProgressXP(data.level, data, window.currentSections).xp;
+                batch.set(doc(leaderboardCol, d.id), {
+                    displayName: d.id.replace(/_/g, ' '),
+                    level: data.level || '',
+                    xp: currentXp,
+                    approved: true
+                });
+                syncedCount++;
+            });
+            await batch.commit();
+        }
+        showToast(`تمت مزامنة ${syncedCount} تلميذ إلى لوحة الشرف بنجاح 🏆`, "success");
+    } catch (e) {
+        console.error("Sync All Leaderboard Error:", e);
+        showToast("حدث خطأ أثناء المزامنة، تحقق من الاتصال", "error");
     }
 };
