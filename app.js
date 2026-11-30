@@ -23,7 +23,7 @@ const firebaseConfig = isDevEnvironment
     };
 
 const VAPID_KEY = isDevEnvironment
-  ? 'ضع_هنا_مفتاح_VAPID_الجديد_من_academy-dev-4e9e4'
+  ? 'BPEIqTJE6bqKbQknjv9rY4SyGs-5EqZsfGNJQliXGLWc-CevCwAFbHx8JewbW0LhQmsph8Ekz5pezFK-dXpLzzw'
   : 'BFeVwyUeWeWblK96PzTYLSLzV_mHh0So_WcdUQQEQgxxSNgvJ7hDjPE9KtGX90pTG1VbHR0Vr_icqYQG8EtLi14';
 
 const APP_ORIGIN = window.location.origin;
