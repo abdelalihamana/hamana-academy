@@ -5,6 +5,11 @@ import { getMessaging, getToken, onMessage, isSupported } from "https://www.gsta
 const isDevEnvironment = window.location.hostname.includes('academy-dev-ten.vercel.app');
 const firebaseConfig = isDevEnvironment
   ? {
+    const VAPID_KEY = isDevEnvironment
+    ? 'BPEIqTJE6bqKbQknjv9rY4SyGs-5EqZsfGNJQliXGLWc-CevCwAFbHx8JewbW0LhQmsph8Ekz5pezFK-dXpLzzw'
+    : 'BFeVwyUeWeWblK96PzTYLSLzV_mHh0So_WcdUQQEQgxxSNgvJ7hDjPE9KtGX90pTG1VbHR0Vr_icqYQG8EtLi14';
+
+const APP_ORIGIN = window.location.origin;
       // ضع هنا بيانات firebaseConfig الخاصة بمشروع Firebase الجديد (hamana-academy-dev)
         apiKey: "AIzaSyDKmVlPqObDsBElz2Ezbk3lsARAXkvtIIY",
   authDomain: "academy-dev-4e9e4.firebaseapp.com",
@@ -70,8 +75,8 @@ window.enableNotifications = async () => {
             window.showToast("جاري ربط هاتفك بخوادم الإشعارات...", "success");
             
             const token = await getToken(messaging, { 
-                vapidKey: 'BFeVwyUeWeWblK96PzTYLSLzV_mHh0So_WcdUQQEQgxxSNgvJ7hDjPE9KtGX90pTG1VbHR0Vr_icqYQG8EtLi14' 
-            });
+    vapidKey: VAPID_KEY
+});
             
             if (token && window.currentUserRecord) {
                 await updateDoc(userRef, { fcmToken: token });
@@ -501,7 +506,7 @@ window.startLiveStream = async () => {
                         title: '🔴 بث مباشر جديد',
                         body: 'الأستاذ في بث مباشر الآن! انقر هنا للالتحاق.',
                         tokens: fcmTokens,
-                        url: 'https://hamana-academy.vercel.app/'
+                        url: `${APP_ORIGIN}/`
                     })
                 });
                 showToast(`تم إطلاق البث وتنبيه ${fcmTokens.length} تلميذ 🔴`, "success");
@@ -1581,7 +1586,7 @@ window.executeBroadcast = async () => {
                         body: message,
                         tokens: fcmTokens,
                         // 💡 هذا السطر يخبر الإشعار بفتح التطبيق مع أمر فتح الدردشة
-                        url: 'https://hamana-academy.vercel.app/?action=chat'
+                        url: `${APP_ORIGIN}/?action=chat`
                     })
                 });
             } catch (notifError) {
@@ -2572,7 +2577,7 @@ window.adminAddLink = async (pIdx, yIdx, bIdx, cat, branchId) => {
                         title: 'أكاديمية حمانة 📚',
                         body: `تمت إضافة محتوى جديد: ${title}\n(في وحدة: ${branchTitle})`,
                         tokens: fcmTokens,
-                        url: 'https://hamana-academy.vercel.app/'
+                        url: `${APP_ORIGIN}/`
                     })
                 });
                 showToast(`تمت الإضافة بنجاح وإشعار ${fcmTokens.length} تلميذ 🚀`, "success");
