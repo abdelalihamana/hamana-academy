@@ -5,29 +5,28 @@ import { getMessaging, getToken, onMessage, isSupported } from "https://www.gsta
 const isDevEnvironment = window.location.hostname.includes('academy-dev-ten.vercel.app');
 const firebaseConfig = isDevEnvironment
   ? {
-    const VAPID_KEY = isDevEnvironment
-    ? 'BPEIqTJE6bqKbQknjv9rY4SyGs-5EqZsfGNJQliXGLWc-CevCwAFbHx8JewbW0LhQmsph8Ekz5pezFK-dXpLzzw'
-    : 'BFeVwyUeWeWblK96PzTYLSLzV_mHh0So_WcdUQQEQgxxSNgvJ7hDjPE9KtGX90pTG1VbHR0Vr_icqYQG8EtLi14';
-
-const APP_ORIGIN = window.location.origin;
-      // ضع هنا بيانات firebaseConfig الخاصة بمشروع Firebase الجديد (hamana-academy-dev)
-        apiKey: "AIzaSyDKmVlPqObDsBElz2Ezbk3lsARAXkvtIIY",
-  authDomain: "academy-dev-4e9e4.firebaseapp.com",
-  projectId: "academy-dev-4e9e4",
-  storageBucket: "academy-dev-4e9e4.firebasestorage.app",
-  messagingSenderId: "604240090380",
-  appId: "1:604240090380:web:d281b9dbc40641341c6529"
+      apiKey: "AIzaSyDKmVlPqObDsBElz2Ezbk3lsARAXkvtIIY",
+      authDomain: "academy-dev-4e9e4.firebaseapp.com",
+      projectId: "academy-dev-4e9e4",
+      storageBucket: "academy-dev-4e9e4.firebasestorage.app",
+      messagingSenderId: "604240090380",
+      appId: "1:604240090380:web:d281b9dbc40641341c6529"
     }
   : {
-      // اترك هنا بيانات firebaseConfig الخاصة بمشروعك الأصلي كما هي دون أي تغيير
-     apiKey: "AIzaSyDuuYHwmSW0UV1TO3gDGyETrvOimE7iGLs",
-    authDomain: "physique-58073.firebaseapp.com",
-    projectId: "physique-58073",
-    storageBucket: "physique-58073.firebasestorage.app",
-    messagingSenderId: "744073429659",
-    appId: "1:744073429659:web:0859514e70482543d13c3e",
-    measurementId: "G-D6BHHHVBX6"
+      apiKey: "AIzaSyDuuYHwmSW0UV1TO3gDGyETrvOimE7iGLs",
+      authDomain: "physique-58073.firebaseapp.com",
+      projectId: "physique-58073",
+      storageBucket: "physique-58073.firebasestorage.app",
+      messagingSenderId: "744073429659",
+      appId: "1:744073429659:web:0859514e70482543d13c3e",
+      measurementId: "G-D6BHHHVBX6"
     };
+
+const VAPID_KEY = isDevEnvironment
+  ? 'ضع_هنا_مفتاح_VAPID_الجديد_من_academy-dev-4e9e4'
+  : 'BFeVwyUeWeWblK96PzTYLSLzV_mHh0So_WcdUQQEQgxxSNgvJ7hDjPE9KtGX90pTG1VbHR0Vr_icqYQG8EtLi14';
+
+const APP_ORIGIN = window.location.origin;
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -75,7 +74,7 @@ window.enableNotifications = async () => {
             window.showToast("جاري ربط هاتفك بخوادم الإشعارات...", "success");
             
             const token = await getToken(messaging, { 
-    vapidKey: VAPID_KEY
+    vapidKey: VAPID_KEY 
 });
             
             if (token && window.currentUserRecord) {
