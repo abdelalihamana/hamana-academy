@@ -1,0 +1,43 @@
+/* غرفة البث المباشر (ملف مستقل عن Tailwind حتى لا تحتاج إلى إعادة البناء) */
+#live-room { position: fixed; top: 0; right: 0; left: 0; height: 100vh; height: 100dvh; z-index: 75; display: none; flex-direction: column; background: #0f172a; color: #f8fafc; font-family: Tajawal, sans-serif; }
+#live-room.flex { display: flex; }
+#live-room [hidden] { display: none !important; }
+
+.lr-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #1e293b; flex-shrink: 0; }
+.lr-title { display: flex; align-items: center; gap: 8px; font-weight: 900; white-space: nowrap; }
+.lr-dot { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 10px #ef4444; }
+.lr-actions { display: flex; gap: 6px; }
+.lr-btn { padding: 8px 10px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font: 700 13px Tajawal, sans-serif; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.lr-close { background: #7f1d1d; border-color: #991b1b; }
+
+.lr-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.lr-video { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 45%; background: #000; flex-shrink: 0; }
+.lr-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+#lr-video-note { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; text-align: center; font-weight: 700; }
+#lr-join { padding: 10px 24px; border-radius: 12px; background: #2563eb; color: #fff; font-weight: 900; text-decoration: none; }
+
+.lr-chat { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #111c33; }
+.lr-messages { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; overscroll-behavior: contain; }
+.lr-empty { margin: auto; color: #94a3b8; font-weight: 700; text-align: center; }
+.lr-msg { align-self: flex-start; max-width: 88%; padding: 8px 12px; border-radius: 14px; background: #1e293b; }
+.lr-mine { align-self: flex-end; background: #1e3a8a; }
+.lr-teacher { background: #422006; border: 1px solid #f59e0b; }
+.lr-name { font-size: 12px; font-weight: 900; color: #93c5fd; }
+.lr-teacher .lr-name { color: #fbbf24; }
+.lr-text { font-size: 15px; font-weight: 500; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; text-align: start; }
+.lr-tools { display: flex; gap: 12px; margin-top: 4px; }
+.lr-tools button { padding: 2px 0; border: 0; background: none; color: #fca5a5; font: 700 12px Tajawal, sans-serif; cursor: pointer; }
+
+.lr-status { padding: 6px 12px; background: #451a03; color: #fde68a; font-size: 13px; font-weight: 700; text-align: center; }
+.lr-form { display: flex; gap: 8px; padding: 10px; padding-bottom: max(10px, env(safe-area-inset-bottom)); border-top: 1px solid #1e293b; }
+/* حجم 16px يمنع تكبير الشاشة تلقائياً في iPhone */
+#lr-input { flex: 1; min-width: 0; padding: 10px 14px; border-radius: 12px; border: 2px solid #334155; background: #0f172a; color: #fff; font: 700 16px Tajawal, sans-serif; outline: none; }
+#lr-input:focus { border-color: #3b82f6; }
+#lr-send { padding: 0 18px; border: 0; border-radius: 12px; background: #2563eb; color: #fff; font: 900 15px Tajawal, sans-serif; cursor: pointer; }
+#lr-input:disabled, #lr-send:disabled { opacity: .45; cursor: not-allowed; }
+
+@media (min-width: 900px) {
+    .lr-body { flex-direction: row; }
+    .lr-video { flex: 1; width: auto; aspect-ratio: auto; max-height: none; }
+    .lr-chat { flex: 0 0 370px; border-right: 1px solid #1e293b; }
+}
