@@ -27,6 +27,7 @@
 
     <!-- استدعاء ملف التصميم المحلي (مهم لسرعة التطبيق) -->
     <link href="./output.css" rel="stylesheet">
+    <link href="./live-chat.css" rel="stylesheet">
 
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
@@ -520,6 +521,7 @@
                     <input type="text" id="admin-live-url" placeholder="ضع رابط YouTube أو Zoom هنا..." class="flex-1 md:w-72 px-5 py-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold outline-none focus:border-red-400 transition text-left" dir="ltr">
                     <button onclick="startLiveStream()" class="bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-600 hover:to-rose-700 text-white px-6 py-3 rounded-xl font-black text-sm transition shadow-lg shadow-red-500/30 flex items-center gap-2"><i class="ph-bold ph-play"></i> إطلاق البث</button>
                     <button onclick="stopLiveStream()" class="bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 px-5 py-3 rounded-xl font-black text-sm transition flex items-center gap-2"><i class="ph-bold ph-stop"></i> إنهاء</button>
+                    <button onclick="openLiveRoom()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl font-black text-sm transition flex items-center gap-2"><i class="ph-bold ph-chats-circle"></i> دردشة البث</button>
                 </div>
             </div>
 
@@ -550,7 +552,6 @@
                     </h3>
                     <div class="flex flex-wrap gap-2">
                         <button onclick="openBroadcastModal()" aria-label="رسالة جماعية" class="bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 px-4 py-2 rounded-xl text-sm font-black hover:bg-blue-100 transition border border-blue-200 dark:border-blue-800 flex items-center gap-2 shadow-sm"><i class="ph-bold ph-megaphone"></i> إعلان جماعي</button>
-                        <button onclick="syncAllLeaderboard()" aria-label="مزامنة لوحة الشرف" class="bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400 px-4 py-2 rounded-xl text-sm font-black hover:bg-indigo-100 transition border border-indigo-200 dark:border-indigo-800 flex items-center gap-2 shadow-sm"><i class="ph-bold ph-trophy"></i> مزامنة لوحة الشرف</button>
                         <button onclick="bulkAction('approve')" aria-label="تفعيل المحدد" class="bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 px-4 py-2 rounded-xl text-sm font-black hover:bg-emerald-100 transition border border-emerald-200 dark:border-emerald-800 flex items-center gap-2 shadow-sm"><i class="ph-bold ph-check"></i> تفعيل المحدد</button>
                         <button onclick="bulkAction('deactivate')" aria-label="إلغاء التفعيل" class="bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 px-4 py-2 rounded-xl text-sm font-black hover:bg-amber-100 transition border border-amber-200 dark:border-amber-800 flex items-center gap-2 shadow-sm"><i class="ph-bold ph-x"></i> إلغاء التفعيل</button>
                         <button onclick="bulkAction('delete')" aria-label="حذف المحدد" class="bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 px-4 py-2 rounded-xl text-sm font-black hover:bg-red-100 transition border border-red-200 dark:border-red-800 flex items-center gap-2 shadow-sm"><i class="ph-bold ph-trash"></i> حذف المحدد</button>
@@ -763,6 +764,7 @@
     
     <!-- استدعاء ملف المنطق البرمجي الرئيسي -->
     <script type="module" src="app.js"></script>
+    <script type="module" src="live-chat.js"></script>
 
     <!-- سكربت بسيط لتفعيل ميزة العين لكلمة المرور -->
     <script>
