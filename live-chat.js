@@ -12,6 +12,7 @@ const roomRef = (id) => doc(db(), 'physics_db', 'public', 'liveSessions', id);
 const messagesCol = (id) => collection(db(), 'physics_db', 'public', 'liveSessions', id, 'messages');
 const mutedCol = (id) => collection(db(), 'physics_db', 'public', 'liveSessions', id, 'muted');
 
+
 let root = null;
 let state = null;            // حالة الغرفة المفتوحة
 let lastSentAt = 0;
