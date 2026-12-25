@@ -152,7 +152,10 @@ const showVideo = (url) => {
     $('lr-external').href = url || '#';
     frame.hidden = !url || external;
     note.hidden = Boolean(url) && !external;
-    frame.src = url && !external ? window.convertUrlToEmbed(url) : '';
+    let source = url && !external ? window.convertUrlToEmbed(url) : '';
+    // يسمح بكتم صوت YouTube أثناء المداخلات الصوتية
+    if (source.includes('youtube.com/embed/')) source += '&enablejsapi=1';
+    frame.src = source;
     $('lr-video-text').textContent = url ? 'هذا البث يُفتح في تطبيق خارجي، ثم ارجع إلى هنا للدردشة.' : 'انتهى البث المباشر. شكراً لحضوركم.';
     $('lr-join').hidden = !url;
     $('lr-join').href = url || '#';
@@ -162,6 +165,7 @@ const leaveSession = () => {
     state.roomSubs.forEach((unsubscribe) => unsubscribe());
     state.roomSubs = [];
     state.sessionId = null;
+    window.liveVoice?.detach();
 };
 
 const joinSession = (sessionId) => {
@@ -169,6 +173,7 @@ const joinSession = (sessionId) => {
     leaveSession();
     Object.assign(state, { sessionId, messages: [], chatClosed: false, muted: false, mutedUsers: new Set(), loadError: false });
     if (!sessionId) return;
+    window.liveVoice?.attach(sessionId);
 
     const onError = (error) => {
         console.error('Live chat error:', error);
