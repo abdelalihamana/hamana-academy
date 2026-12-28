@@ -31,6 +31,17 @@ module.exports = async function handler(req, res) {
     return res.status(500).json({ success: false, error: 'Firebase Admin not initialized' });
   }
 
+  // الأستاذ وحده يرسل الإشعارات
+  let caller;
+  try {
+    caller = await admin.auth().verifyIdToken((req.headers.authorization || '').replace(/^Bearer /, ''));
+  } catch (error) {
+    return res.status(401).json({ success: false, error: 'bad_auth' });
+  }
+  if (caller.email !== 'admin@almojtahid.com') {
+    return res.status(403).json({ success: false, error: 'not_allowed' });
+  }
+
   try {
     const { title, body, tokens, url } = req.body;
 
