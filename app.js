@@ -468,6 +468,16 @@ window.updateLiveStreamUI = (url, target = 'all') => {
         if (adminSelect) adminSelect.value = "all";
     }
 };
+// الإشعارات عبر الخادم: للأستاذ فقط (يُرفق رمز دخوله)
+const sendPush = async (payload) => {
+    const response = await fetch('/api/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.currentUser.getIdToken()}` },
+        body: JSON.stringify(payload)
+    });
+    if (!response.ok) throw new Error(`notify ${response.status}`);
+};
+
 window.startLiveStream = async () => {
     const url = document.getElementById('admin-live-url').value.trim();
     const targetSelect = document.getElementById('admin-live-level');
@@ -501,16 +511,12 @@ window.startLiveStream = async () => {
         // 3. إرسال الإشعار
         if (fcmTokens.length > 0) {
             try {
-                await fetch('/api/notify', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
+                await sendPush({
                         title: '🔴 بث مباشر جديد',
                         body: 'الأستاذ في بث مباشر الآن! انقر هنا للالتحاق.',
                         tokens: fcmTokens,
                         url: `${APP_ORIGIN}/`
-                    })
-                });
+                    });
                 showToast(`تم إطلاق البث وتنبيه ${fcmTokens.length} تلميذ 🔴`, "success");
             } catch (err) {
                 console.error(err);
@@ -1585,19 +1591,16 @@ window.executeBroadcast = async () => {
         // 🔔 إرسال الإشعار الفعلي للهواتف!
         if (fcmTokens.length > 0) {
             try {
-                await fetch('/api/notify', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
+                await sendPush({
                         title: 'أكاديمية حمانة 📢',
                         body: message,
                         tokens: fcmTokens,
                         // 💡 هذا السطر يخبر الإشعار بفتح التطبيق مع أمر فتح الدردشة
                         url: `${APP_ORIGIN}/?action=chat`
-                    })
-                });
+                    });
             } catch (notifError) {
                 console.error('Notification Error:', notifError);
+                showToast('لم يُرسل إشعار الهواتف', 'error');
             }
         }
 
@@ -1691,6 +1694,55 @@ window.toggleUserStatus = async (uid, isApproved, phone) => {
     }
 };
 
+// حسابات الدخول لا يحذفها إلا الخادم (api/accounts.js)
+const ACCOUNT_MESSAGES = {
+    bad_auth: 'تعذر التحقق من حسابك. أعد تسجيل الدخول',
+    wrong_project: 'خادم الموقع مربوط بمشروع Firebase آخر',
+    not_allowed: 'هذا الإجراء للأستاذ فقط',
+    not_configured: 'مفاتيح Firebase غير مضبوطة في Vercel',
+    no_permission: 'مفتاح الخادم لا يملك صلاحية حذف الحسابات',
+    http_404: 'ملف الخادم api/accounts.js غير مرفوع'
+};
+
+const accountsApi = async (body) => {
+    const response = await fetch('/api/accounts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.currentUser.getIdToken()}` },
+        body: JSON.stringify(body)
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.ok) {
+        const code = result.error || `http_${response.status}`;
+        throw Object.assign(new Error(code), { code });
+    }
+    return result;
+};
+
+const deleteLoginAccounts = async (usernames) => {
+    for (let i = 0; i < usernames.length; i += 100) {
+        await accountsApi({ action: 'delete', usernames: usernames.slice(i, i + 100) });
+    }
+};
+
+const accountError = (error) => {
+    console.error('Accounts:', error);
+    showToast(ACCOUNT_MESSAGES[error.code] || 'تعذر حذف حساب الدخول، حاول مرة أخرى', 'error');
+};
+
+// أسماء علقت من حذف سابق: حساب دخول دون ملف تلميذ
+window.releaseStuckNames = async () => {
+    try {
+        const { names } = await accountsApi({ action: 'stuck' });
+        if (!names.length) return showToast('لا توجد أسماء عالقة 👍', 'success');
+        const list = names.slice(0, 8).map(n => `• ${n.replace(/_/g, ' ')}`).join('\n') + (names.length > 8 ? `\n… و${names.length - 8} غيرها` : '');
+        if (!await confirmAction(`حسابات دخول بلا ملف تلميذ (${names.length}):\n\n${list}\n\nحذفها يسمح بالتسجيل بهذه الأسماء من جديد.`)) return;
+        await deleteLoginAccounts(names);
+        showToast(`تم تحرير الأسماء العالقة (${names.length}) ✅`, 'success');
+    } catch (error) {
+        accountError(error);
+    }
+};
+
 window.bulkAction = async (action) => {
     const checked = Array.from(document.querySelectorAll('.student-cb:checked')).map(cb => cb.value);
     if(checked.length === 0) return showToast("يرجى تحديد تلميذ واحد على الأقل", "error");
@@ -1699,6 +1751,11 @@ window.bulkAction = async (action) => {
     if(!await confirmAction(`هل أنت متأكد من ${actionText} ${checked.length} حساب(ات)؟`)) return;
 
     showToast("جاري تنفيذ الإجراء، يرجى الانتظار...", "success");
+
+    // حساب الدخول أولاً: إن فشل لا نحذف الملف حتى لا يعلق الاسم
+    if (action === 'delete') {
+        try { await deleteLoginAccounts(checked); } catch (error) { return accountError(error); }
+    }
 
     try {
         const batch = writeBatch(db);
@@ -2600,16 +2657,12 @@ window.adminAddLink = async (pIdx, yIdx, bIdx, cat, branchId) => {
             });
 
             if (fcmTokens.length > 0) {
-                await fetch('/api/notify', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
+                await sendPush({
                         title: 'أكاديمية حمانة 📚',
                         body: `تمت إضافة محتوى جديد: ${title}\n(في وحدة: ${branchTitle})`,
                         tokens: fcmTokens,
                         url: `${APP_ORIGIN}/`
-                    })
-                });
+                    });
                 showToast(`تمت الإضافة بنجاح وإشعار ${fcmTokens.length} تلميذ 🚀`, "success");
             } else {
                 showToast("تمت الإضافة بنجاح 📚 (لا يوجد تلاميذ فعلوا الإشعارات بهذا المستوى)", "success");
@@ -3001,6 +3054,11 @@ if (studentObj && studentObj.data?.approved === true) {
 
 window.deleteStudentBtn = async (username) => {
     if(await confirmAction(`هل أنت متأكد من حذف الحساب "${username.replace(/_/g, ' ')}" نهائياً؟ لا يمكن التراجع عن هذا الإجراء.`)) {
+        try {
+            await deleteLoginAccounts([username]);
+        } catch (error) {
+            return accountError(error);
+        }
         try {
             await deleteDoc(doc(usersCol, username));
           await deleteDoc(doc(leaderboardCol, username)).catch(() => {});
