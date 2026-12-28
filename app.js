@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { getFirestore, doc, setDoc, getDoc, collection, onSnapshot, updateDoc, deleteDoc, increment, writeBatch, query, limit, orderBy, getDocs, where, startAfter, startAt, documentId, getCountFromServer } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { getFirestore, doc, setDoc, getDoc, collection, onSnapshot, updateDoc, deleteDoc, increment, writeBatch, query, limit, orderBy, getDocs, where, startAfter, startAt, documentId, getCountFromServer, deleteField } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import { getMessaging, getToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-messaging.js";
 const isDevEnvironment = window.location.hostname.includes('academy-dev-ten.vercel.app');
 const firebaseConfig = isDevEnvironment
@@ -924,40 +924,53 @@ window.requestPasswordReset = async () => {
     }
 };
 
+const RESET_MESSAGES = {
+    bad_auth: 'تعذر التحقق من حسابك. أعد تسجيل الدخول',
+    wrong_project: 'خادم الموقع مربوط بمشروع Firebase آخر',
+    not_allowed: 'لا يمكن تغيير كلمة هذا الحساب',
+    not_found: 'لا يوجد حساب دخول لهذا التلميذ. احذفه من القائمة ليسجّل من جديد',
+    not_configured: 'مفاتيح Firebase غير مضبوطة في Vercel',
+    no_permission: 'مفتاح الخادم لا يملك صلاحية تعديل الحسابات',
+    http_404: 'ملف الخادم api/reset-password.js غير مرفوع'
+};
+
 window.resolvePasswordReset = async (username) => {
+    const displayName = username.replace(/_/g, ' ');
+    if (!await confirmAction(`🔑 تعيين كلمة مرور جديدة للتلميذ (${displayName})؟\n\nستتوقف كلمته القديمة عن العمل.`)) return;
+
+    let newPassword;
     try {
-        let safeUsername = username.replace(/'/g, "\\'");
-        const userRef = doc(usersCol, username);
-        const userSnap = await getDoc(userRef);
-        
-        if(userSnap.exists()) {
-            const data = userSnap.data();
-            const pass = data.password || "غير متوفرة";
-            const phone = data.phoneNumber; 
-            const displayName = username.replace(/_/g, ' ');
-
-            if(await confirmAction(`🔑 كلمة المرور للتلميذ (${displayName}) هي:\n\n[ ${pass} ]\n\nهل تريد إرسالها لولي التلميذ عبر الواتساب وإخفاء هذا الإشعار؟`)) {
-                await updateDoc(userRef, { passwordResetRequest: false });
-                
-                const userIndex = window.adminUsersList.findIndex(u => u.id === username);
-                if(userIndex !== -1) {
-                    window.adminUsersList[userIndex].data.passwordResetRequest = false;
-                }
-                if (typeof renderAdminTable === 'function') renderAdminTable();
-
-                showToast("تم إخفاء الإشعار، وتجهيز رسالة الواتساب للولي!", "success");
-
-                if(phone) {
-                    const waPhone = `213${phone.substring(1)}`;
-                    const waMessage = encodeURIComponent(`السلام عليكم.\nبناءً على طلبكم، هذه بيانات الدخول الخاصة بالتلميذ(ة) ${displayName} في أكاديمية حمانة للعلوم الفيزيائية:\n\nالاسم واللقب: ${displayName}\nكلمة المرور: ${pass}\n\nبالتوفيق!`);
-                    window.open(`https://wa.me/${waPhone}?text=${waMessage}`, '_blank');
-                } else {
-                    showToast("لا يوجد رقم هاتف مسجل لهذا التلميذ!", "error");
-                }
-            }
+        const token = await auth.currentUser.getIdToken();
+        const response = await fetch('/api/reset-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ username })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.ok) {
+            return showToast(RESET_MESSAGES[result.error || `http_${response.status}`] || 'تعذر تغيير كلمة المرور، حاول مرة أخرى', 'error');
         }
-    } catch(e) {
-        showToast("حدث خطأ في جلب البيانات", "error");
+        newPassword = result.password;
+    } catch (error) {
+        console.error('Reset password:', error);
+        return showToast('حدث خطأ في الاتصال بالإنترنت، حاول مرة أخرى.', 'error');
+    }
+
+    const userRef = doc(usersCol, username);
+    const phone = (await getDoc(userRef).catch(() => null))?.data()?.phoneNumber;
+    const send = await confirmAction(`✅ كلمة المرور الجديدة للتلميذ (${displayName}):\n\n[ ${newPassword} ]\n\nسجّلها الآن فلن تظهر مرة أخرى.\n${phone ? 'اضغط "تأكيد" لإرسالها للولي عبر الواتساب.' : 'لا يوجد رقم هاتف مسجل لهذا التلميذ.'}`);
+    if (send && phone) {
+        const message = encodeURIComponent(`السلام عليكم.\nهذه بيانات الدخول الجديدة الخاصة بالتلميذ(ة) ${displayName} في أكاديمية حمانة للعلوم الفيزيائية:\n\nالاسم واللقب: ${displayName}\nكلمة المرور: ${newPassword}\n\nبالتوفيق!`);
+        window.open(`https://wa.me/213${phone.substring(1)}?text=${message}`, '_blank');
+    }
+
+    try {
+        await updateDoc(userRef, { passwordResetRequest: false });
+        const userIndex = window.adminUsersList.findIndex(u => u.id === username);
+        if (userIndex !== -1) window.adminUsersList[userIndex].data.passwordResetRequest = false;
+        if (typeof renderAdminTable === 'function') renderAdminTable();
+    } catch (error) {
+        console.error('Reset flag:', error);
     }
 };
 
@@ -1018,7 +1031,6 @@ window.handleAuth = async () => {
                 level: level, 
                 parentName: parentName, 
                 phoneNumber: phoneNumber,
-                password: password,
                 streak: 0,
                 xp: 0, 
                 lastLoginDate: ''
@@ -1061,9 +1073,10 @@ window.handleAuth = async () => {
                 let data = userSnap.data();
                 window.currentUserRecord = { username, ...data };
                 
-                if (!window.currentUserRecord.password) {
-                     await updateDoc(userRef, { password: password });
-                     window.currentUserRecord.password = password;
+                // كلمات المرور لا تُحفظ في قاعدة البيانات: نحذف ما حُفظ سابقاً
+                if ('password' in data) {
+                    delete window.currentUserRecord.password;
+                    await updateDoc(userRef, { password: deleteField() }).catch(e => console.error('Password cleanup:', e));
                 }
                 
                 if (!window.currentUserRecord.approved) {
@@ -1425,8 +1438,6 @@ window.logout = async () => {
 
 window.openSettings = () => {
     document.getElementById('settings-username').value = window.currentUserRecord.username.replace(/_/g, ' ');
-    const passInput = document.getElementById('settings-current-password');
-    if (passInput) passInput.value = window.currentUserRecord.password || 'غير متوفرة';            
     const phoneContainer = document.getElementById('settings-phone-container');
     const phoneInput = document.getElementById('settings-new-phone');
     
@@ -1836,7 +1847,7 @@ const renderAdminTable = () => {
             `<div class="flex items-center flex-wrap gap-2">
                 <span class="font-black text-slate-800 dark:text-slate-200">${escapeHtml(data.parentName)}</span>
                 ${data.phoneNumber ? `<a href="${waProgLink}" target="_blank" class="text-[#25D366] hover:text-[#128C7E] transition hover:scale-110" title="إعلام بالتقدم عبر الواتساب"><i class="ph-fill ph-whatsapp-logo text-2xl drop-shadow-sm"></i></a>` : ''}
-                ${data.passwordResetRequest ? `<button onclick="resolvePasswordReset('${safeId}')" class="bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 px-2 py-1 rounded-lg text-xs font-black animate-pulse border border-red-200 dark:border-red-800 flex items-center gap-1 hover:bg-red-100 transition-colors" title="التلميذ يطلب كلمة المرور"><i class="ph-bold ph-key"></i> إظهار الكلمة</button>` : ''}
+                ${data.passwordResetRequest ? `<button onclick="resolvePasswordReset('${safeId}')" class="bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 px-2 py-1 rounded-lg text-xs font-black animate-pulse border border-red-200 dark:border-red-800 flex items-center gap-1 hover:bg-red-100 transition-colors" title="التلميذ نسي كلمة المرور"><i class="ph-bold ph-key"></i> طلب كلمة جديدة</button>` : ''}
             </div>` 
             : '<div class="text-sm text-slate-400 dark:text-slate-500 font-bold">غير متوفر</div>';
 
@@ -1847,7 +1858,6 @@ const renderAdminTable = () => {
             ? `<button onclick="toggleUserStatus('${safeId}', true, '${data.phoneNumber||''}')" aria-label="تغيير الحالة" class="px-4 py-1.5 rounded-full text-xs font-black shadow-sm bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 hover:scale-105 transition" title="انقر لإلغاء التفعيل">مفعل ✅</button>`
             : `<button onclick="toggleUserStatus('${safeId}', false, '${data.phoneNumber||''}')" aria-label="تغيير الحالة" class="px-4 py-1.5 rounded-full text-xs font-black shadow-sm bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 border border-amber-200 dark:border-amber-800 hover:scale-105 transition" title="اضغط للتفعيل ومراسلة الولي">انتظار ⏳</button>`;
 
-        let passDisplay = data.password ? data.password : "مفقودة ⚠";
         const badgeInfo = getStudentBadge(prog.xp);
         const streakCount = data.streak || 0;
 
@@ -1859,7 +1869,7 @@ const renderAdminTable = () => {
                         <div class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center text-blue-600 dark:text-blue-400 text-2xl flex-shrink-0 shadow-inner border border-blue-200/50 dark:border-blue-800/50"><i class="ph-fill ph-user"></i></div>
                         <div>
                             <div class="font-black text-slate-800 dark:text-white text-lg group-hover:text-blue-600 transition">${displayName}</div>
-                            <div class="text-xs text-slate-500 dark:text-slate-400 font-bold mt-1 flex items-center gap-1.5"><i class="ph-fill ph-key opacity-70"></i> <span class="text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/30 px-2 py-0.5 rounded border border-blue-200/50 dark:border-blue-800/50">${escapeHtml(String(passDisplay))}</span></div>
+                            <button onclick="resolvePasswordReset('${safeId}')" class="text-xs text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/30 px-2 py-0.5 rounded border border-blue-200/50 dark:border-blue-800/50 font-bold mt-1 inline-flex items-center gap-1.5 hover:bg-blue-100 transition"><i class="ph-fill ph-key opacity-70"></i> كلمة مرور جديدة</button>
                         </div>
                     </div>
                     <div class="mt-3 bg-slate-50 dark:bg-slate-900/50 p-2.5 rounded-lg border border-slate-100 dark:border-slate-700">${parentInfo}</div>
@@ -1948,8 +1958,32 @@ window.loadAdminPage = async (direction = 'init') => {
     }
 };
 
+// حذف كلمات المرور التي حفظتها النسخ السابقة (عند دخول الأستاذ)
+let purgingPasswords = false;
+const purgeStoredPasswords = async () => {
+    if (purgingPasswords) return;
+    purgingPasswords = true;
+    let removed = 0;
+    for (const col of [usersCol, collection(db, 'users')]) {
+        try {
+            const stored = (await getDocs(col)).docs.filter(d => 'password' in d.data());
+            for (let i = 0; i < stored.length; i += 400) {
+                const batch = writeBatch(db);
+                stored.slice(i, i + 400).forEach(d => batch.update(d.ref, { password: deleteField() }));
+                await batch.commit();
+            }
+            removed += stored.length;
+        } catch (error) {
+            console.error('Password purge:', error);
+        }
+    }
+    if (removed) showToast(`حُذفت كلمات المرور المحفوظة (${removed}) 🔒`, 'success');
+    purgingPasswords = false;
+};
+
 const startAdminListeners = () => {
     window.loadAdminStats();
+    purgeStoredPasswords();
 
     unsubscribeProgram = onSnapshot(programCol, (snapshot) => {
         let mid = null, hi = null, meta = null;
