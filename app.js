@@ -2,6 +2,17 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import { getFirestore, doc, setDoc, getDoc, collection, onSnapshot, updateDoc, deleteDoc, increment, writeBatch, query, limit, orderBy, getDocs, where, startAfter, startAt, documentId, getCountFromServer, deleteField } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import { getMessaging, getToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-messaging.js";
+// أول فتح بعد التحديث: قد تظهر صفحة قديمة محفوظة في الجهاز، فنمسحها ونعيد التحميل مرة واحدة
+try {
+    if (!document.querySelector('script[src="live-chat.js"]') && !sessionStorage.getItem('pageRefreshed')) {
+        sessionStorage.setItem('pageRefreshed', '1');
+        (window.caches ? caches.keys().then(keys => Promise.all(keys.map(key => caches.delete(key)))) : Promise.resolve())
+            .finally(() => window.location.reload());
+    }
+} catch (e) {
+    console.error('Refresh:', e);
+}
+
 const isDevEnvironment = window.location.hostname.includes('academy-dev-ten.vercel.app');
 const firebaseConfig = isDevEnvironment
   ? {
