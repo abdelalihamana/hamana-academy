@@ -1,20 +1,35 @@
-const CACHE_NAME = 'my-platform-cache-v2';
+// الشبكة أولاً: يصل التحديث للتلاميذ فوراً، والنسخة المحفوظة تُستعمل عند انقطاع الإنترنت
+const CACHE_NAME = 'my-platform-cache-v3';
 
 self.addEventListener('install', (event) => {
+  self.skipWaiting();
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(['/'])));
+});
+
+// حذف النسخ القديمة
+self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(['/']);
-    })
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
+      .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener('fetch', (event) => {
-// 💡 التعديل الجديد: تجاهل طلبات الخادم (API) وطلبات الإرسال (POST)
-    if (event.request.method !== 'GET' || event.request.url.includes('/api/')) 
-        return; // دع الطلب يمر مباشرة للإنترنت ولا تتدخل!
+  const { request } = event;
+  const url = new URL(request.url);
+  // لا نتدخل في طلبات الخادم ولا في المواقع الأخرى
+  if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+
   event.respondWith(
-    caches.match(event.request).then((response) => {
-      return response || fetch(event.request);
-    })
+    fetch(request)
+      .then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)));
+        }
+        return response;
+      })
+      .catch(() => caches.match(request).then((cached) => cached || Response.error()))
   );
 });

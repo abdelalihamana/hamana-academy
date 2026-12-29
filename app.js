@@ -1,17 +1,43 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { getFirestore, doc, setDoc, getDoc, collection, onSnapshot, updateDoc, deleteDoc, increment, writeBatch, query, limit, orderBy, getDocs, where, startAfter, startAt, documentId, getCountFromServer } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { getFirestore, doc, setDoc, getDoc, collection, onSnapshot, updateDoc, deleteDoc, increment, writeBatch, query, limit, orderBy, getDocs, where, startAfter, startAt, documentId, getCountFromServer, deleteField } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import { getMessaging, getToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-messaging.js";
+// أول فتح بعد التحديث: قد تظهر صفحة قديمة محفوظة في الجهاز، فنمسحها ونعيد التحميل مرة واحدة
+try {
+    if (!document.querySelector('script[src="live-chat.js"]') && !sessionStorage.getItem('pageRefreshed')) {
+        sessionStorage.setItem('pageRefreshed', '1');
+        (window.caches ? caches.keys().then(keys => Promise.all(keys.map(key => caches.delete(key)))) : Promise.resolve())
+            .finally(() => window.location.reload());
+    }
+} catch (e) {
+    console.error('Refresh:', e);
+}
 
-const firebaseConfig = {
-    apiKey: "AIzaSyDuuYHwmSW0UV1TO3gDGyETrvOimE7iGLs",
-    authDomain: "physique-58073.firebaseapp.com",
-    projectId: "physique-58073",
-    storageBucket: "physique-58073.firebasestorage.app",
-    messagingSenderId: "744073429659",
-    appId: "1:744073429659:web:0859514e70482543d13c3e",
-    measurementId: "G-D6BHHHVBX6"
-};
+const isDevEnvironment = window.location.hostname.includes('academy-dev-ten.vercel.app');
+const firebaseConfig = isDevEnvironment
+  ? {
+      apiKey: "AIzaSyDKmVlPqObDsBElz2Ezbk3lsARAXkvtIIY",
+      authDomain: "academy-dev-4e9e4.firebaseapp.com",
+      projectId: "academy-dev-4e9e4",
+      storageBucket: "academy-dev-4e9e4.firebasestorage.app",
+      messagingSenderId: "604240090380",
+      appId: "1:604240090380:web:d281b9dbc40641341c6529"
+    }
+  : {
+      apiKey: "AIzaSyDuuYHwmSW0UV1TO3gDGyETrvOimE7iGLs",
+      authDomain: "physique-58073.firebaseapp.com",
+      projectId: "physique-58073",
+      storageBucket: "physique-58073.firebasestorage.app",
+      messagingSenderId: "744073429659",
+      appId: "1:744073429659:web:0859514e70482543d13c3e",
+      measurementId: "G-D6BHHHVBX6"
+    };
+
+const VAPID_KEY = isDevEnvironment
+  ? 'BPEIqTJE6bqKbQknjv9rY4SyGs-5EqZsfGNJQliXGLWc-CevCwAFbHx8JewbW0LhQmsph8Ekz5pezFK-dXpLzzw'
+  : 'BFeVwyUeWeWblK96PzTYLSLzV_mHh0So_WcdUQQEQgxxSNgvJ7hDjPE9KtGX90pTG1VbHR0Vr_icqYQG8EtLi14';
+
+const APP_ORIGIN = window.location.origin;
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -59,8 +85,8 @@ window.enableNotifications = async () => {
             window.showToast("جاري ربط هاتفك بخوادم الإشعارات...", "success");
             
             const token = await getToken(messaging, { 
-                vapidKey: 'BFeVwyUeWeWblK96PzTYLSLzV_mHh0So_WcdUQQEQgxxSNgvJ7hDjPE9KtGX90pTG1VbHR0Vr_icqYQG8EtLi14' 
-            });
+    vapidKey: VAPID_KEY 
+});
             
             if (token && window.currentUserRecord) {
                 await updateDoc(userRef, { fcmToken: token });
@@ -78,8 +104,30 @@ window.enableNotifications = async () => {
 };
 
 const usersCol = collection(db, 'physics_db', 'public', 'profiles');
+const leaderboardCol = collection(db, 'physics_db', 'public', 'leaderboard');
 const programCol = collection(db, 'physics_db', 'public', 'curriculum');
 const chatsPath = 'physics_db/public/chats';
+
+// 🏆 دالة مزامنة مستند التلميذ في لوحة الشرف العامة (البيانات غير الحساسة فقط)
+const syncStudentLeaderboard = async (username, data) => {
+    if (!username || !data || data.role === 'admin') return;
+    const lbRef = doc(leaderboardCol, username);
+    try {
+        if (data.approved === true) {
+            await setDoc(lbRef, {
+                displayName: username.replace(/_/g, ' '),
+                level: data.level || '',
+                xp: typeof data.xp === 'number' ? data.xp : 0,
+                approved: true
+            });
+        } else {
+            await deleteDoc(lbRef);
+        }
+    } catch (e) {
+        console.error("Leaderboard Sync Error:", e);
+    }
+};
+
 
 const XP_PER_ITEM = 10;
 let isAuthReady = false;
@@ -142,6 +190,7 @@ window.addEventListener('popstate', (event) => {
     let modalClosed = false;
     const modals = [
         { id: 'embed-modal', closeFn: window.closeEmbedModal },
+        { id: 'live-room', closeFn: window.closeLiveRoom },
         { id: 'chat-modal', closeFn: window.closeChat },
         { id: 'settings-modal', closeFn: window.closeSettings },
         { id: 'confirm-modal', closeFn: (val) => { if(window.closeConfirm) window.closeConfirm(false); } }
@@ -430,6 +479,16 @@ window.updateLiveStreamUI = (url, target = 'all') => {
         if (adminSelect) adminSelect.value = "all";
     }
 };
+// الإشعارات عبر الخادم: للأستاذ فقط (يُرفق رمز دخوله)
+const sendPush = async (payload) => {
+    const response = await fetch('/api/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.currentUser.getIdToken()}` },
+        body: JSON.stringify(payload)
+    });
+    if (!response.ok) throw new Error(`notify ${response.status}`);
+};
+
 window.startLiveStream = async () => {
     const url = document.getElementById('admin-live-url').value.trim();
     const targetSelect = document.getElementById('admin-live-level');
@@ -440,9 +499,11 @@ window.startLiveStream = async () => {
     
     try {
         // 1. تحديث قاعدة البيانات لإظهار اللافتة الحمراء للتلاميذ
+        const liveSessionId = await window.prepareLiveRoom();
         await updateDoc(doc(programCol, 'meta'), { 
             liveStreamUrl: url,
-            liveStreamTarget: targetLevel 
+            liveStreamTarget: targetLevel,
+            liveSessionId: liveSessionId
         });
 
         // 2. جلب مفاتيح الهواتف (تصفية محلية آمنة 100%)
@@ -461,16 +522,12 @@ window.startLiveStream = async () => {
         // 3. إرسال الإشعار
         if (fcmTokens.length > 0) {
             try {
-                await fetch('/api/notify', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
+                await sendPush({
                         title: '🔴 بث مباشر جديد',
                         body: 'الأستاذ في بث مباشر الآن! انقر هنا للالتحاق.',
                         tokens: fcmTokens,
-                        url: 'https://hamana-academy.vercel.app/'
-                    })
-                });
+                        url: `${APP_ORIGIN}/`
+                    });
                 showToast(`تم إطلاق البث وتنبيه ${fcmTokens.length} تلميذ 🔴`, "success");
             } catch (err) {
                 console.error(err);
@@ -502,14 +559,7 @@ window.stopLiveStream = async () => {
 };
 
 window.openLiveStream = () => {
-    if (window.currentLiveUrl) {
-        let isExternalOnly = window.currentLiveUrl.includes('zoom.us') || window.currentLiveUrl.includes('meet.google.com') || window.currentLiveUrl.includes('teams.microsoft');
-        if (isExternalOnly) {
-            window.open(window.currentLiveUrl, '_blank');
-        } else {
-            window.openEmbedModal(window.currentLiveUrl);
-        }
-    }
+    if (window.currentLiveUrl) window.openLiveRoom();
 };
 
 const levelNames = {
@@ -861,7 +911,8 @@ window.verifyAdminCode = async () => {
             showToast(result.error || "الكود غير صحيح، يرجى المحاولة مرة أخرى", "error");
         }
     } catch (e) {
-        showToast("حدث خطأ في الاتصال بالخادم", "error");
+      console.error("Verify 2FA Error:", e);
+        showToast(`حدث خطأ في الاتصال بالخادم (${e.code || e.message})`, "error");
     }
     
     btn.disabled = false; btn.innerHTML = originalHTML;
@@ -890,40 +941,53 @@ window.requestPasswordReset = async () => {
     }
 };
 
+const RESET_MESSAGES = {
+    bad_auth: 'تعذر التحقق من حسابك. أعد تسجيل الدخول',
+    wrong_project: 'خادم الموقع مربوط بمشروع Firebase آخر',
+    not_allowed: 'لا يمكن تغيير كلمة هذا الحساب',
+    not_found: 'لا يوجد حساب دخول لهذا التلميذ. احذفه من القائمة ليسجّل من جديد',
+    not_configured: 'مفاتيح Firebase غير مضبوطة في Vercel',
+    no_permission: 'مفتاح الخادم لا يملك صلاحية تعديل الحسابات',
+    http_404: 'ملف الخادم api/reset-password.js غير مرفوع'
+};
+
 window.resolvePasswordReset = async (username) => {
+    const displayName = username.replace(/_/g, ' ');
+    if (!await confirmAction(`🔑 تعيين كلمة مرور جديدة للتلميذ (${displayName})؟\n\nستتوقف كلمته القديمة عن العمل.`)) return;
+
+    let newPassword;
     try {
-        let safeUsername = username.replace(/'/g, "\\'");
-        const userRef = doc(usersCol, username);
-        const userSnap = await getDoc(userRef);
-        
-        if(userSnap.exists()) {
-            const data = userSnap.data();
-            const pass = data.password || "غير متوفرة";
-            const phone = data.phoneNumber; 
-            const displayName = username.replace(/_/g, ' ');
-
-            if(await confirmAction(`🔑 كلمة المرور للتلميذ (${displayName}) هي:\n\n[ ${pass} ]\n\nهل تريد إرسالها لولي التلميذ عبر الواتساب وإخفاء هذا الإشعار؟`)) {
-                await updateDoc(userRef, { passwordResetRequest: false });
-                
-                const userIndex = window.adminUsersList.findIndex(u => u.id === username);
-                if(userIndex !== -1) {
-                    window.adminUsersList[userIndex].data.passwordResetRequest = false;
-                }
-                if (typeof renderAdminTable === 'function') renderAdminTable();
-
-                showToast("تم إخفاء الإشعار، وتجهيز رسالة الواتساب للولي!", "success");
-
-                if(phone) {
-                    const waPhone = `213${phone.substring(1)}`;
-                    const waMessage = encodeURIComponent(`السلام عليكم.\nبناءً على طلبكم، هذه بيانات الدخول الخاصة بالتلميذ(ة) ${displayName} في أكاديمية حمانة للعلوم الفيزيائية:\n\nالاسم واللقب: ${displayName}\nكلمة المرور: ${pass}\n\nبالتوفيق!`);
-                    window.open(`https://wa.me/${waPhone}?text=${waMessage}`, '_blank');
-                } else {
-                    showToast("لا يوجد رقم هاتف مسجل لهذا التلميذ!", "error");
-                }
-            }
+        const token = await auth.currentUser.getIdToken();
+        const response = await fetch('/api/reset-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ username })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.ok) {
+            return showToast(RESET_MESSAGES[result.error || `http_${response.status}`] || 'تعذر تغيير كلمة المرور، حاول مرة أخرى', 'error');
         }
-    } catch(e) {
-        showToast("حدث خطأ في جلب البيانات", "error");
+        newPassword = result.password;
+    } catch (error) {
+        console.error('Reset password:', error);
+        return showToast('حدث خطأ في الاتصال بالإنترنت، حاول مرة أخرى.', 'error');
+    }
+
+    const userRef = doc(usersCol, username);
+    const phone = (await getDoc(userRef).catch(() => null))?.data()?.phoneNumber;
+    const send = await confirmAction(`✅ كلمة المرور الجديدة للتلميذ (${displayName}):\n\n[ ${newPassword} ]\n\nسجّلها الآن فلن تظهر مرة أخرى.\n${phone ? 'اضغط "تأكيد" لإرسالها للولي عبر الواتساب.' : 'لا يوجد رقم هاتف مسجل لهذا التلميذ.'}`);
+    if (send && phone) {
+        const message = encodeURIComponent(`السلام عليكم.\nهذه بيانات الدخول الجديدة الخاصة بالتلميذ(ة) ${displayName} في أكاديمية حمانة للعلوم الفيزيائية:\n\nالاسم واللقب: ${displayName}\nكلمة المرور: ${newPassword}\n\nبالتوفيق!`);
+        window.open(`https://wa.me/213${phone.substring(1)}?text=${message}`, '_blank');
+    }
+
+    try {
+        await updateDoc(userRef, { passwordResetRequest: false });
+        const userIndex = window.adminUsersList.findIndex(u => u.id === username);
+        if (userIndex !== -1) window.adminUsersList[userIndex].data.passwordResetRequest = false;
+        if (typeof renderAdminTable === 'function') renderAdminTable();
+    } catch (error) {
+        console.error('Reset flag:', error);
     }
 };
 
@@ -984,7 +1048,6 @@ window.handleAuth = async () => {
                 level: level, 
                 parentName: parentName, 
                 phoneNumber: phoneNumber,
-                password: password,
                 streak: 0,
                 xp: 0, 
                 lastLoginDate: ''
@@ -1027,9 +1090,10 @@ window.handleAuth = async () => {
                 let data = userSnap.data();
                 window.currentUserRecord = { username, ...data };
                 
-                if (!window.currentUserRecord.password) {
-                     await updateDoc(userRef, { password: password });
-                     window.currentUserRecord.password = password;
+                // كلمات المرور لا تُحفظ في قاعدة البيانات: نحذف ما حُفظ سابقاً
+                if ('password' in data) {
+                    delete window.currentUserRecord.password;
+                    await updateDoc(userRef, { password: deleteField() }).catch(e => console.error('Password cleanup:', e));
                 }
                 
                 if (!window.currentUserRecord.approved) {
@@ -1037,6 +1101,8 @@ window.handleAuth = async () => {
                     await signOut(auth);
                 } else {
                     await checkAndUpdateStreak(userRef, window.currentUserRecord);
+                  await syncStudentLeaderboard(username, window.currentUserRecord);
+
                     document.getElementById('display-username').innerText = username.replace(/_/g, ' ');
                     document.getElementById('student-level-display').innerText = levelNames[window.currentUserRecord.level] || "مستوى غير محدد";
                     
@@ -1064,7 +1130,7 @@ window.handleAuth = async () => {
         } else if (err.code === 'auth/network-request-failed') {
             showToast("ضعف في الاتصال بالإنترنت، يرجى المحاولة مرة أخرى.", "error");
         } else {
-            showToast("حدث خطأ في الاتصال، يرجى المحاولة لاحقاً.", "error");
+            showToast(`حدث خطأ في الاتصال، يرجى المحاولة لاحقاً. (${err.code || err.message})`, "error");
         }
     }
     btn.disabled = false; btn.innerHTML = originalHTML;
@@ -1229,6 +1295,8 @@ onAuthStateChanged(auth, async (user) => {
                         await signOut(auth);
                     } else {
                         await checkAndUpdateStreak(userRef, window.currentUserRecord);
+                      await syncStudentLeaderboard(username, window.currentUserRecord);
+
                         document.getElementById('display-username').innerText = username.replace(/_/g, ' ');
                         document.getElementById('student-level-display').innerText = levelNames[window.currentUserRecord.level] || "مستوى غير محدد";
                         
@@ -1333,6 +1401,7 @@ window.logout = async () => {
         // الآن فقط نغلق النوافذ المفتوحة
         try { if(typeof window.closeSettings === 'function') window.closeSettings(true); } catch(e) {}
         try { if(typeof window.closeChat === 'function') window.closeChat(true); } catch(e) {}
+        try { window.closeLiveRoom?.(true); } catch(e) {}
 
         // تنظيف التخزين المحلي
         try { sessionStorage.clear(); } catch(e) {}
@@ -1386,8 +1455,6 @@ window.logout = async () => {
 
 window.openSettings = () => {
     document.getElementById('settings-username').value = window.currentUserRecord.username.replace(/_/g, ' ');
-    const passInput = document.getElementById('settings-current-password');
-    if (passInput) passInput.value = window.currentUserRecord.password || 'غير متوفرة';            
     const phoneContainer = document.getElementById('settings-phone-container');
     const phoneInput = document.getElementById('settings-new-phone');
     
@@ -1535,19 +1602,16 @@ window.executeBroadcast = async () => {
         // 🔔 إرسال الإشعار الفعلي للهواتف!
         if (fcmTokens.length > 0) {
             try {
-                await fetch('/api/notify', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
+                await sendPush({
                         title: 'أكاديمية حمانة 📢',
                         body: message,
                         tokens: fcmTokens,
                         // 💡 هذا السطر يخبر الإشعار بفتح التطبيق مع أمر فتح الدردشة
-                        url: 'https://hamana-academy.vercel.app/?action=chat'
-                    })
-                });
+                        url: `${APP_ORIGIN}/?action=chat`
+                    });
             } catch (notifError) {
                 console.error('Notification Error:', notifError);
+                showToast('لم يُرسل إشعار الهواتف', 'error');
             }
         }
 
@@ -1611,10 +1675,10 @@ window.filterSubStudents = (subType) => {
 window.toggleSelectAll = () => { const state = document.getElementById('select-all-cb').checked; document.querySelectorAll('.student-cb').forEach(cb => cb.checked = state); };
 
 window.toggleUserStatus = async (uid, isApproved, phone) => {
-    let safeId = uid.replace(/'/g, "\\'");
     if (isApproved) {
         if(await confirmAction("هل أنت متأكد من إلغاء تفعيل هذا الحساب؟")) {
             await updateDoc(doc(usersCol, uid), { approved: false });
+            await syncStudentLeaderboard(uid, { role: 'student', approved: false });
             showToast("تم إلغاء التفعيل");
             window.loadAdminPage('init'); 
         }
@@ -1628,11 +1692,65 @@ window.toggleUserStatus = async (uid, isApproved, phone) => {
         
         try {
             await updateDoc(doc(usersCol, uid), { approved: true });
+            const studentObj = window.adminUsersList.find(u => u.id === uid);
+            const studentData = studentObj ? studentObj.data : (await getDoc(doc(usersCol, uid))).data();
+            if (studentData) {
+                await syncStudentLeaderboard(uid, { ...studentData, approved: true });
+            }
             showToast("تم تفعيل الحساب بنجاح ✅");
             window.loadAdminPage('init'); 
         } catch(e) {
             if(win) win.close(); showToast("حدث خطأ أثناء التفعيل", "error");
         }
+    }
+};
+
+// حسابات الدخول لا يحذفها إلا الخادم (api/accounts.js)
+const ACCOUNT_MESSAGES = {
+    bad_auth: 'تعذر التحقق من حسابك. أعد تسجيل الدخول',
+    wrong_project: 'خادم الموقع مربوط بمشروع Firebase آخر',
+    not_allowed: 'هذا الإجراء للأستاذ فقط',
+    not_configured: 'مفاتيح Firebase غير مضبوطة في Vercel',
+    no_permission: 'مفتاح الخادم لا يملك صلاحية حذف الحسابات',
+    http_404: 'ملف الخادم api/accounts.js غير مرفوع'
+};
+
+const accountsApi = async (body) => {
+    const response = await fetch('/api/accounts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.currentUser.getIdToken()}` },
+        body: JSON.stringify(body)
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.ok) {
+        const code = result.error || `http_${response.status}`;
+        throw Object.assign(new Error(code), { code });
+    }
+    return result;
+};
+
+const deleteLoginAccounts = async (usernames) => {
+    for (let i = 0; i < usernames.length; i += 100) {
+        await accountsApi({ action: 'delete', usernames: usernames.slice(i, i + 100) });
+    }
+};
+
+const accountError = (error) => {
+    console.error('Accounts:', error);
+    showToast(ACCOUNT_MESSAGES[error.code] || 'تعذر حذف حساب الدخول، حاول مرة أخرى', 'error');
+};
+
+// أسماء علقت من حذف سابق: حساب دخول دون ملف تلميذ
+window.releaseStuckNames = async () => {
+    try {
+        const { names } = await accountsApi({ action: 'stuck' });
+        if (!names.length) return showToast('لا توجد أسماء عالقة 👍', 'success');
+        const list = names.slice(0, 8).map(n => `• ${n.replace(/_/g, ' ')}`).join('\n') + (names.length > 8 ? `\n… و${names.length - 8} غيرها` : '');
+        if (!await confirmAction(`حسابات دخول بلا ملف تلميذ (${names.length}):\n\n${list}\n\nحذفها يسمح بالتسجيل بهذه الأسماء من جديد.`)) return;
+        await deleteLoginAccounts(names);
+        showToast(`تم تحرير الأسماء العالقة (${names.length}) ✅`, 'success');
+    } catch (error) {
+        accountError(error);
     }
 };
 
@@ -1645,27 +1763,67 @@ window.bulkAction = async (action) => {
 
     showToast("جاري تنفيذ الإجراء، يرجى الانتظار...", "success");
 
-    for(let username of checked) {
-        if(action === 'approve') { await updateDoc(doc(usersCol, username), { approved: true }); } 
-        else if (action === 'deactivate') { await updateDoc(doc(usersCol, username), { approved: false }); } 
-        else if (action === 'delete') { await deleteDoc(doc(usersCol, username)); }
+    // حساب الدخول أولاً: إن فشل لا نحذف الملف حتى لا يعلق الاسم
+    if (action === 'delete') {
+        try { await deleteLoginAccounts(checked); } catch (error) { return accountError(error); }
     }
-    showToast(`تم ${actionText} الحسابات المحددة بنجاح 🚀`);
-    document.getElementById('select-all-cb').checked = false;
-    window.loadAdminPage('init'); 
+
+    try {
+        const batch = writeBatch(db);
+        for (let username of checked) {
+            const userRef = doc(usersCol, username);
+            const lbRef = doc(leaderboardCol, username);
+
+            if (action === 'approve') {
+                batch.update(userRef, { approved: true });
+                const studentObj = window.adminUsersList.find(u => u.id === username);
+                if (studentObj && studentObj.data) {
+                    batch.set(lbRef, {
+                        displayName: username.replace(/_/g, ' '),
+                        level: studentObj.data.level || '',
+                        xp: typeof studentObj.data.xp === 'number' ? studentObj.data.xp : 0,
+                        approved: true
+                    });
+                }
+            } else if (action === 'deactivate') {
+                batch.update(userRef, { approved: false });
+                batch.delete(lbRef);
+            } else if (action === 'delete') {
+                batch.delete(userRef);
+                batch.delete(lbRef);
+            }
+        }
+        await batch.commit();
+        showToast(`تم ${actionText} الحسابات المحددة بنجاح 🚀`);
+        document.getElementById('select-all-cb').checked = false;
+        window.loadAdminPage('init');
+    } catch (e) {
+        console.error("Bulk Action Error:", e);
+        showToast("حدث خطأ أثناء تنفيذ الإجراء", "error");
+    }
 };
 
 window.loadLeaderboard = async () => {
      if(!window.currentUserRecord || window.currentUserRecord.role === 'admin') return;
      
      try {
-         const q = query(usersCol, where('level', '==', window.currentUserRecord.level), where('approved', '==', true), orderBy('xp', 'desc'), limit(10));
+         const q = query(
+             leaderboardCol,
+             where('level', '==', window.currentUserRecord.level),
+             where('approved', '==', true),
+             orderBy('xp', 'desc'),
+             limit(10)
+         );
          const snap = await getDocs(q);
          window.allStudentsProgress = [];
          snap.forEach(d => {
-              let data = d.data();
-              let currentXp = data.xp || calculateProgressXP(data.level, data, window.currentSections).xp;
-              window.allStudentsProgress.push({ id: d.id, level: data.level, xp: currentXp, approved: data.approved });
+              const data = d.data();
+              window.allStudentsProgress.push({
+                  id: d.id,
+                  displayName: data.displayName || d.id.replace(/_/g, ' '),
+                  level: data.level,
+                  xp: typeof data.xp === 'number' ? data.xp : 0
+              });
          });
          renderLeaderboard();
      } catch(e) { 
@@ -1702,12 +1860,12 @@ const renderLeaderboard = () => {
             medal = `<span class="text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-700 rounded-full w-7 h-7 flex items-center justify-center text-xs font-black">${rank}</span>`; 
         }
         let isMe = student.id === window.currentUserRecord.username;
-        let displayName = student.id.replace(/_/g, ' ');
+        let safeDisplayName = escapeHtml(student.displayName || student.id.replace(/_/g, ' '));
         html += `
             <div class="leaderboard-row flex items-center justify-between p-3 rounded-2xl ${rankClass} ${isMe ? 'ring-2 ring-blue-500 shadow-md scale-[1.02] z-10' : ''}">
                 <div class="flex items-center gap-3">
                     <div class="text-2xl w-6 flex justify-center">${medal}</div>
-                    <div class="text-slate-700 dark:text-slate-200 font-bold text-sm ${isMe ? 'text-blue-700 dark:text-blue-400 font-black' : ''}">${isMe ? 'أنت (بطل المنصة)' : displayName}</div>
+                    <div class="text-slate-700 dark:text-slate-200 font-bold text-sm ${isMe ? 'text-blue-700 dark:text-blue-400 font-black' : ''}">${isMe ? 'أنت (بطل المنصة)' : safeDisplayName}</div>
                 </div>
                 <div class="bg-gradient-to-r from-emerald-400 to-teal-500 text-white px-3 py-1 rounded-lg text-xs font-black shadow-inner flex items-center gap-1">${student.xp} XP</div>
             </div>`;
@@ -1755,9 +1913,9 @@ const renderAdminTable = () => {
 
         let parentInfo = data.parentName ? 
             `<div class="flex items-center flex-wrap gap-2">
-                <span class="font-black text-slate-800 dark:text-slate-200">${data.parentName}</span>
+                <span class="font-black text-slate-800 dark:text-slate-200">${escapeHtml(data.parentName)}</span>
                 ${data.phoneNumber ? `<a href="${waProgLink}" target="_blank" class="text-[#25D366] hover:text-[#128C7E] transition hover:scale-110" title="إعلام بالتقدم عبر الواتساب"><i class="ph-fill ph-whatsapp-logo text-2xl drop-shadow-sm"></i></a>` : ''}
-                ${data.passwordResetRequest ? `<button onclick="resolvePasswordReset('${safeId}')" class="bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 px-2 py-1 rounded-lg text-xs font-black animate-pulse border border-red-200 dark:border-red-800 flex items-center gap-1 hover:bg-red-100 transition-colors" title="التلميذ يطلب كلمة المرور"><i class="ph-bold ph-key"></i> إظهار الكلمة</button>` : ''}
+                ${data.passwordResetRequest ? `<button onclick="resolvePasswordReset('${safeId}')" class="bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 px-2 py-1 rounded-lg text-xs font-black animate-pulse border border-red-200 dark:border-red-800 flex items-center gap-1 hover:bg-red-100 transition-colors" title="التلميذ نسي كلمة المرور"><i class="ph-bold ph-key"></i> طلب كلمة جديدة</button>` : ''}
             </div>` 
             : '<div class="text-sm text-slate-400 dark:text-slate-500 font-bold">غير متوفر</div>';
 
@@ -1768,7 +1926,6 @@ const renderAdminTable = () => {
             ? `<button onclick="toggleUserStatus('${safeId}', true, '${data.phoneNumber||''}')" aria-label="تغيير الحالة" class="px-4 py-1.5 rounded-full text-xs font-black shadow-sm bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 hover:scale-105 transition" title="انقر لإلغاء التفعيل">مفعل ✅</button>`
             : `<button onclick="toggleUserStatus('${safeId}', false, '${data.phoneNumber||''}')" aria-label="تغيير الحالة" class="px-4 py-1.5 rounded-full text-xs font-black shadow-sm bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 border border-amber-200 dark:border-amber-800 hover:scale-105 transition" title="اضغط للتفعيل ومراسلة الولي">انتظار ⏳</button>`;
 
-        let passDisplay = data.password ? data.password : "مفقودة ⚠";
         const badgeInfo = getStudentBadge(prog.xp);
         const streakCount = data.streak || 0;
 
@@ -1780,7 +1937,7 @@ const renderAdminTable = () => {
                         <div class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center text-blue-600 dark:text-blue-400 text-2xl flex-shrink-0 shadow-inner border border-blue-200/50 dark:border-blue-800/50"><i class="ph-fill ph-user"></i></div>
                         <div>
                             <div class="font-black text-slate-800 dark:text-white text-lg group-hover:text-blue-600 transition">${displayName}</div>
-                            <div class="text-xs text-slate-500 dark:text-slate-400 font-bold mt-1 flex items-center gap-1.5"><i class="ph-fill ph-key opacity-70"></i> <span class="text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/30 px-2 py-0.5 rounded border border-blue-200/50 dark:border-blue-800/50">${passDisplay}</span></div>
+                            <button onclick="resolvePasswordReset('${safeId}')" class="text-xs text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/30 px-2 py-0.5 rounded border border-blue-200/50 dark:border-blue-800/50 font-bold mt-1 inline-flex items-center gap-1.5 hover:bg-blue-100 transition"><i class="ph-fill ph-key opacity-70"></i> كلمة مرور جديدة</button>
                         </div>
                     </div>
                     <div class="mt-3 bg-slate-50 dark:bg-slate-900/50 p-2.5 rounded-lg border border-slate-100 dark:border-slate-700">${parentInfo}</div>
@@ -1869,8 +2026,32 @@ window.loadAdminPage = async (direction = 'init') => {
     }
 };
 
+// حذف كلمات المرور التي حفظتها النسخ السابقة (عند دخول الأستاذ)
+let purgingPasswords = false;
+const purgeStoredPasswords = async () => {
+    if (purgingPasswords) return;
+    purgingPasswords = true;
+    let removed = 0;
+    for (const col of [usersCol, collection(db, 'users')]) {
+        try {
+            const stored = (await getDocs(col)).docs.filter(d => 'password' in d.data());
+            for (let i = 0; i < stored.length; i += 400) {
+                const batch = writeBatch(db);
+                stored.slice(i, i + 400).forEach(d => batch.update(d.ref, { password: deleteField() }));
+                await batch.commit();
+            }
+            removed += stored.length;
+        } catch (error) {
+            console.error('Password purge:', error);
+        }
+    }
+    if (removed) showToast(`حُذفت كلمات المرور المحفوظة (${removed}) 🔒`, 'success');
+    purgingPasswords = false;
+};
+
 const startAdminListeners = () => {
     window.loadAdminStats();
+    purgeStoredPasswords();
 
     unsubscribeProgram = onSnapshot(programCol, (snapshot) => {
         let mid = null, hi = null, meta = null;
@@ -2359,7 +2540,9 @@ window.trackLinkClick = async (branchId, cat, lIdx, url) => {
                 window.renderProgramUI(window.currentSections, 'student-program-view', false);
             } else { window.executeStudentSearch(); }
 
-            await updateDoc(doc(usersCol, window.currentUserRecord.username), { clickedLinks: clickedLinks, xp: result.xp });
+           window.currentUserRecord.xp = result.xp;
+await updateDoc(doc(usersCol, window.currentUserRecord.username), { clickedLinks: clickedLinks, xp: result.xp });
+await syncStudentLeaderboard(window.currentUserRecord.username, window.currentUserRecord);
         }
     }
 };
@@ -2485,16 +2668,12 @@ window.adminAddLink = async (pIdx, yIdx, bIdx, cat, branchId) => {
             });
 
             if (fcmTokens.length > 0) {
-                await fetch('/api/notify', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
+                await sendPush({
                         title: 'أكاديمية حمانة 📚',
                         body: `تمت إضافة محتوى جديد: ${title}\n(في وحدة: ${branchTitle})`,
                         tokens: fcmTokens,
-                        url: 'https://hamana-academy.vercel.app/'
-                    })
-                });
+                        url: `${APP_ORIGIN}/`
+                    });
                 showToast(`تمت الإضافة بنجاح وإشعار ${fcmTokens.length} تلميذ 🚀`, "success");
             } else {
                 showToast("تمت الإضافة بنجاح 📚 (لا يوجد تلاميذ فعلوا الإشعارات بهذا المستوى)", "success");
@@ -2859,7 +3038,15 @@ window.upgradeStudentLevel = async (username, currentLevel) => {
                 streak: 0,        
                 passwordResetRequest: false
             });
-
+const studentObj = window.adminUsersList.find(u => u.id === username);
+if (studentObj && studentObj.data?.approved === true) {
+    await syncStudentLeaderboard(username, {
+        role: 'student',
+        approved: true,
+        level: upgradeInfo.next,
+        xp: 0
+    });
+}
             try {
                 const messagesRef = collection(db, chatsPath, username, 'messages');
                 const q = query(messagesRef, limit(100)); 
@@ -2879,11 +3066,52 @@ window.upgradeStudentLevel = async (username, currentLevel) => {
 window.deleteStudentBtn = async (username) => {
     if(await confirmAction(`هل أنت متأكد من حذف الحساب "${username.replace(/_/g, ' ')}" نهائياً؟ لا يمكن التراجع عن هذا الإجراء.`)) {
         try {
+            await deleteLoginAccounts([username]);
+        } catch (error) {
+            return accountError(error);
+        }
+        try {
             await deleteDoc(doc(usersCol, username));
+          await deleteDoc(doc(leaderboardCol, username)).catch(() => {});
+
             showToast("تم حذف الحساب بنجاح", "success");
             loadAdminPage('init');
         } catch(e) {
             showToast("حدث خطأ أثناء الحذف", "error");
         }
+    }
+};
+window.syncAllLeaderboard = async () => {
+    if (!window.currentUserRecord || window.currentUserRecord.role !== 'admin') return;
+    if (!await confirmAction("هل تريد مزامنة بيانات جميع التلاميذ المفعلين إلى لوحة الشرف الآمنة الجديدة؟")) return;
+
+    showToast("جاري مزامنة لوحة الشرف... يرجى الانتظار", "success");
+    try {
+        const snap = await getDocs(query(usersCol, where('role', '==', 'student'), where('approved', '==', true)));
+        const docs = snap.docs;
+        let syncedCount = 0;
+
+        for (let i = 0; i < docs.length; i += 450) {
+            const batch = writeBatch(db);
+            const chunk = docs.slice(i, i + 450);
+            chunk.forEach(d => {
+                const data = d.data();
+                const currentXp = typeof data.xp === 'number'
+                    ? data.xp
+                    : calculateProgressXP(data.level, data, window.currentSections).xp;
+                batch.set(doc(leaderboardCol, d.id), {
+                    displayName: d.id.replace(/_/g, ' '),
+                    level: data.level || '',
+                    xp: currentXp,
+                    approved: true
+                });
+                syncedCount++;
+            });
+            await batch.commit();
+        }
+        showToast(`تمت مزامنة ${syncedCount} تلميذ إلى لوحة الشرف بنجاح 🏆`, "success");
+    } catch (e) {
+        console.error("Sync All Leaderboard Error:", e);
+        showToast("حدث خطأ أثناء المزامنة، تحقق من الاتصال", "error");
     }
 };
