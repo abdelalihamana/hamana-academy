@@ -1,0 +1,31 @@
+/* سجل حضور البث */
+#attendance-modal { position: fixed; inset: 0; z-index: 74; display: none; align-items: center; justify-content: center; padding: 12px; background: rgba(15, 23, 42, .6); font-family: Tajawal, sans-serif; direction: rtl; }
+#attendance-modal.open { display: flex; }
+.at-card { width: 100%; max-width: 720px; height: 100%; max-height: 720px; display: flex; flex-direction: column; overflow: hidden; border-radius: 20px; background: #fff; color: #1e293b; }
+.at-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; border-bottom: 1px solid #e2e8f0; }
+.at-header h2 { font-size: 20px; font-weight: 800; }
+.at-body { flex: 1; overflow-y: auto; padding: 14px 16px; }
+.at-btn { padding: 8px 16px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f1f5f9; font-weight: 800; font-size: 14px; }
+.at-primary { background: #059669; border-color: #059669; color: #fff; }
+.at-empty { text-align: center; color: #64748b; padding: 24px 8px; font-weight: 700; }
+.at-session { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: right; padding: 12px 14px; margin-bottom: 8px; border: 1px solid #e2e8f0; border-radius: 14px; }
+.at-session:hover { border-color: #3b82f6; }
+.at-info { display: flex; flex-direction: column; gap: 2px; }
+.at-info small { color: #64748b; font-weight: 700; }
+.at-count { white-space: nowrap; font-weight: 800; color: #059669; }
+.at-top { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.at-title { font-weight: 800; }
+.at-summary { color: #64748b; font-weight: 700; margin-bottom: 12px; }
+.at-present, .at-absent { font-weight: 800; margin: 14px 0 6px; }
+.at-present { color: #059669; }
+.at-absent { color: #dc2626; }
+.at-scroll { overflow-x: auto; }
+.at-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.at-table th, .at-table td { text-align: right; padding: 8px; border-bottom: 1px solid #e2e8f0; }
+.at-table th { color: #64748b; font-weight: 800; white-space: nowrap; }
+
+.dark .at-card { background: #1e293b; color: #f1f5f9; }
+.dark .at-header, .dark .at-session, .dark .at-table th, .dark .at-table td { border-color: #334155; }
+.dark .at-btn { background: #334155; border-color: #475569; color: #f1f5f9; }
+.dark .at-primary { background: #059669; border-color: #059669; color: #fff; }
+.dark .at-empty, .dark .at-summary, .dark .at-info small, .dark .at-table th { color: #94a3b8; }
