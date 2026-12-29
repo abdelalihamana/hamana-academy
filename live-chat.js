@@ -5,6 +5,7 @@ const MAX_LENGTH = 300;      // أقصى طول للرسالة
 const SHOWN_MESSAGES = 60;   // آخر الرسائل المعروضة
 const COOLDOWN_MS = 3000;    // مهلة التلميذ بين رسالتين
 
+
 // ملاحظة: app.js يُحمّل قبل هذا الملف، لذلك تطبيق Firebase مهيأ مسبقاً
 const db = () => getFirestore();
 const metaRef = () => doc(db(), 'physics_db', 'public', 'curriculum', 'meta');
