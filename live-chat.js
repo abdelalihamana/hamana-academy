@@ -1,5 +1,5 @@
 // غرفة البث المباشر: الفيديو + دردشة فورية بين التلاميذ الحاضرين والأستاذ
-import { getFirestore, collection, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy, limitToLast, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { getFirestore, collection, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy, limitToLast, serverTimestamp, arrayUnion } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 const MAX_LENGTH = 300;      // أقصى طول للرسالة
 const SHOWN_MESSAGES = 60;   // آخر الرسائل المعروضة
@@ -32,16 +32,22 @@ const el = (tag, className, text) => {
 // يُستدعى من startLiveStream قبل إظهار البث للتلاميذ
 window.prepareLiveRoom = async () => {
     const meta = (await getDoc(metaRef())).data() || {};
+    const target = document.getElementById('admin-live-level')?.value || 'all';
     // تغيير الرابط أثناء بث قائم يحافظ على نفس الدردشة
-    if (meta.liveStreamUrl && meta.liveSessionId) return meta.liveSessionId;
+    if (meta.liveStreamUrl && meta.liveSessionId) {
+        setDoc(roomRef(meta.liveSessionId), { targets: arrayUnion(target) }, { merge: true }).catch((error) => console.error(error));
+        window.liveAttendance?.saveRoster(meta.liveSessionId, target);
+        return meta.liveSessionId;
+    }
     const sessionId = Date.now().toString();
     try {
-        await setDoc(roomRef(sessionId), { chatClosed: false, startedAt: serverTimestamp() });
+        await setDoc(roomRef(sessionId), { chatClosed: false, startedAt: serverTimestamp(), targets: [target] });
     } catch (error) {
         console.error('Live room error:', error);
         window.showToast('سيبدأ البث دون دردشة. تأكد من إضافة قواعد Firestore', 'error');
         return '';
     }
+    window.liveAttendance?.saveRoster(sessionId, target);
     return sessionId;
 };
 
@@ -167,6 +173,7 @@ const leaveSession = () => {
     state.roomSubs = [];
     state.sessionId = null;
     window.liveVoice?.detach();
+    window.liveAttendance?.stop();
 };
 
 const joinSession = (sessionId) => {
@@ -175,6 +182,7 @@ const joinSession = (sessionId) => {
     Object.assign(state, { sessionId, messages: [], chatClosed: false, muted: false, mutedUsers: new Set(), loadError: false });
     if (!sessionId) return;
     window.liveVoice?.attach(sessionId);
+    window.liveAttendance?.start(sessionId);
 
     const onError = (error) => {
         console.error('Live chat error:', error);
