@@ -359,3 +359,114 @@ select.ui-input { cursor: pointer; }
 #app-screen .ui-search input::-webkit-search-cancel-button { cursor: pointer; }
 
 input[type="search"].ui-input { -webkit-appearance: none; appearance: none; }
+
+/* =================================================================
+   تخطيط الحاسوب (1024px فأكثر). ما فوق هذا السطر هو شكل الهاتف.
+   ================================================================= */
+.ui-nav-brand, .ui-nav-theme, .ui-col-title { display: none; }
+
+@media (min-width: 1024px) {
+    /* ---- الترحيب: عمودان ---- */
+    .ui-landing {
+        max-width: 1040px; min-height: calc(100vh - 160px);
+        display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 64px; row-gap: 16px;
+        align-content: center; justify-items: start; text-align: right;
+    }
+    .ui-landing > .ui-logo, .ui-landing > h1, .ui-landing > .ui-lead, .ui-landing > .ui-actions, .ui-landing > .ui-social { grid-column: 1; }
+    .ui-landing > .ui-logo { width: 104px; height: 104px; }
+    .ui-landing h1 { font-size: 46px; }
+    .ui-landing h1 span { font-size: 26px; }
+    .ui-lead { font-size: 19px; max-width: 440px; }
+    .ui-actions { flex-direction: row; max-width: 440px; }
+    .ui-features {
+        grid-column: 2; grid-row: 1 / span 5; align-self: center; margin: 0;
+        display: flex; flex-direction: column; gap: 14px; background: transparent; border: 0;
+    }
+    .ui-features li, .ui-features li:last-child {
+        gap: 18px; padding: 22px; background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 18px;
+    }
+    .ui-features i { width: 56px; height: 56px; border-radius: 16px; font-size: 28px; }
+    .ui-features strong { font-size: 19px; }
+    .ui-features span { font-size: 15px; }
+
+    /* ---- الدخول والتسجيل: لوحة تعريف بجانب النموذج ---- */
+    #auth-screen .ui-auth { max-width: 920px; min-height: calc(100vh - 140px); justify-content: center; }
+    #auth-screen .ui-card {
+        display: grid; grid-template-columns: 340px minmax(0, 1fr); grid-template-rows: auto 1fr;
+        min-height: 520px; padding: 0; overflow: hidden;
+    }
+    #auth-screen .ui-auth-head {
+        grid-column: 1; grid-row: 1 / span 2; margin: 0; padding: 32px;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+        background: var(--ui-primary); color: #fff;
+    }
+    #auth-screen .ui-auth-head .ui-logo { width: 112px; height: 112px; border-radius: 26px; }
+    #auth-screen .ui-auth-head h2 { font-size: 28px; }
+    #auth-screen .ui-auth-head p { color: #DCE3FF; font-size: 15px; }
+    #auth-screen .ui-seg { grid-column: 2; grid-row: 1; margin: 32px 40px 0; }
+    #auth-screen form.ui-form { grid-column: 2; grid-row: 2; align-content: start; margin: 0; padding: 20px 40px 32px; }
+    #register-parent-phone-container { flex-direction: row; align-items: flex-start; }
+    #register-parent-phone-container > * { flex: 1; }
+
+    /* ---- واجهة التلميذ: قائمة جانبية + محتوى + عمود جانبي ---- */
+    #app-screen.active {
+        display: grid; grid-template-columns: 220px minmax(0, 1fr) 300px; grid-template-rows: auto auto 1fr;
+        column-gap: 24px; row-gap: 16px; align-items: start;
+    }
+    #app-screen .ui-app { grid-column: 2; grid-row: 1 / span 3; width: 100%; max-width: none; margin: 0; }
+
+    #app-screen .ui-nav, #app-screen.ui-unit .ui-nav {
+        display: flex !important; grid-column: 1; grid-row: 1 / span 3;
+        position: sticky; top: 24px; flex-direction: column; justify-content: flex-start; gap: 4px; z-index: 1;
+        min-height: calc(100vh - 72px); box-sizing: border-box; padding: 16px 12px;
+        border: 1px solid var(--ui-border); border-radius: 18px;
+    }
+    .ui-nav-brand { display: flex; align-items: center; gap: 10px; padding: 0 4px 14px; margin-bottom: 8px; border-bottom: 1px solid var(--ui-border); font-weight: 800; font-size: 16px; }
+    .ui-nav-brand img { border-radius: 12px; background: #fff; }
+    #app-screen .ui-nav button {
+        flex: none; max-width: none; min-height: 48px; flex-direction: row; justify-content: flex-start; gap: 12px;
+        padding: 0 12px; border-radius: 12px; font-size: 15px;
+    }
+    #app-screen .ui-nav button.active { background-color: var(--ui-accent-soft); }
+    #app-screen .ui-nav .ui-badge { position: static; margin-inline-start: auto; }
+    #app-screen .ui-nav .ui-nav-theme { display: flex; margin-top: auto; }
+    #app-screen .ui-nav .ui-nav-rank { display: none; }
+    #app-screen #student-notif-btn { display: none; }
+
+    /* الجديد والترتيب ظاهران دائماً في العمود الجانبي */
+    #app-screen #ui-notif-sheet.ui-sheet, #app-screen #ui-rank-sheet.ui-sheet {
+        display: block !important; position: static; grid-column: 3; background: transparent; z-index: auto;
+    }
+    #app-screen #ui-notif-sheet { grid-row: 1; }
+    #app-screen #ui-rank-sheet { grid-row: 2; }
+    #app-screen .ui-sheet-panel { max-width: none; max-height: 340px; padding: 14px; border: 1px solid var(--ui-border); border-radius: 18px; }
+    #app-screen .ui-sheet-head button[aria-label="إغلاق"] { display: none; }
+    #app-screen.ui-unit #ui-notif-sheet.ui-sheet, #app-screen.ui-unit #ui-rank-sheet.ui-sheet { display: none !important; }
+
+    /* الرئيسية: بحث ظاهر ووحدات في عمودين، والصورة صغيرة بجانب الاسم */
+    .ui-who h1 { font-size: 26px; }
+    .ui-meta { font-size: 14px; }
+    .ui-section-head .ui-iconbtn { display: none; }
+    #app-screen:not(.ui-unit) #ui-search-wrap.ui-search { display: block !important; }
+    .ui-continue { padding: 20px 24px; }
+    #app-screen .ui-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; background: transparent; border: 0; border-radius: 0; overflow: visible; }
+    #app-screen .ui-list .ui-unit-row { min-height: 88px; padding: 14px; background-color: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 16px; }
+    #app-screen .ui-list .ui-thumb { width: 56px; height: 56px; }
+
+    /* صفحة الوحدة: الدروس والتمارين جنباً إلى جنب */
+    #app-screen.ui-unit .ui-app { grid-column: 2 / span 2; }
+    .ui-unit-titles h1 { font-size: 26px; }
+    .ui-pomo button { width: 42px; height: 42px; }
+    .ui-pomo-time b { font-size: 18px; }
+    .ui-pomo-time small { font-size: 11px; }
+    #student-program-view .ui-tabs { display: none; }
+    .ui-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; margin-top: 18px; }
+    #app-screen .ui-panels .ui-lessons { display: flex !important; }
+    .ui-col-title { display: block; font-size: 17px; font-weight: 800; }
+    .ui-ask { max-width: 320px; margin-inline: auto; }
+}
+
+@media (hover: hover) and (min-width: 1024px) {
+    #app-screen .ui-nav button:hover { background-color: var(--ui-soft); }
+    #app-screen .ui-list .ui-unit-row:hover { border-color: var(--ui-accent); }
+}
