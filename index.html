@@ -594,10 +594,12 @@
             </div>
 
             <nav class="ui-scope ui-nav ui-home-only" aria-label="التنقل الرئيسي">
+                <div class="ui-nav-brand"><img src="icon.png" alt="" width="44" height="44"><span>أكاديمية حمانة</span></div>
                 <button type="button" onclick="goStudentHome()" class="active" aria-current="page"><i class="ph-fill ph-house"></i> الرئيسية</button>
-                <button type="button" onclick="openSheet('ui-rank-sheet')"><i class="ph-bold ph-trophy"></i> الترتيب</button>
+                <button type="button" class="ui-nav-rank" onclick="openSheet('ui-rank-sheet')"><i class="ph-bold ph-trophy"></i> الترتيب</button>
                 <button type="button" id="student-chat-btn" onclick="openChat('admin')"><i class="ph-bold ph-chat-circle-dots"></i> اسأل الأستاذ<span id="student-chat-badge" class="ui-badge hidden">0</span></button>
                 <button type="button" id="student-settings-btn" onclick="openSettings()"><i class="ph-bold ph-user-circle"></i> حسابي</button>
+                <button type="button" class="ui-nav-theme" onclick="toggleDarkMode()"><i class="ph-bold ph-moon"></i> الوضع الليلي</button>
             </nav>
 
             <!-- لوحة الإشعارات -->
