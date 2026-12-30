@@ -2614,7 +2614,7 @@ const buildUnitPage = (branch, clicked) => {
             const state = isHighlight ? 'محتوى جديد' : isDone ? 'شاهدته' : isNext ? 'التالي لك' : 'لم تشاهده بعد';
             return lessonRow(it, { done: isDone, next: isNext, highlight: isHighlight, anchor: true, state });
         }).join('');
-        return `<div class="ui-lessons${cat === active ? '' : ' hidden'}" data-panel="${cat}">${rows || '<div class="ui-empty">لا يوجد محتوى هنا بعد</div>'}</div>`;
+        return `<div class="ui-lessons${cat === active ? '' : ' hidden'}" data-panel="${cat}"><h3 class="ui-col-title">${catConfig[cat].title} (${list.length})</h3>${rows || '<div class="ui-empty">لا يوجد محتوى هنا بعد</div>'}</div>`;
     }).join('');
 
     // لا زر دردشة في وضع المراقبة
@@ -2622,7 +2622,7 @@ const buildUnitPage = (branch, clicked) => {
 
     return `<span class="ui-bar${complete ? ' done' : ''}"><span style="width: ${percent}%"></span></span>
         <div class="ui-seg ui-tabs">${tabs}</div>
-        ${panels}${ask}`;
+        <div class="ui-panels">${panels}</div>${ask}`;
 };
 
 const buildStudentView = (sections) => {
