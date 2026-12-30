@@ -1,0 +1,361 @@
+/* ui.css — التصميم الجديد: الترحيب، الدخول، التسجيل، واجهة التلميذ */
+
+:root {
+    --ui-bg: #F6F7F9;
+    --ui-surface: #FFFFFF;
+    --ui-text: #101828;
+    --ui-muted: #5B6475;
+    --ui-placeholder: #98A2B3;
+    --ui-border: #E4E7EC;
+    --ui-track: #E4E7EC;
+    --ui-seg: #E9ECF1;
+    --ui-soft: #F2F4F7;
+    --ui-soft-text: #475467;
+    --ui-accent: #2447E5;
+    --ui-primary: #2447E5;
+    --ui-primary-hover: #1B36B5;
+    --ui-accent-soft: #EEF2FF;
+    --ui-accent-line: #C7D2FE;
+    --ui-green: #067647;
+    --ui-green-soft: #ECFDF3;
+    --ui-red: #C81E1E;
+    --ui-red-soft: #FEF3F2;
+    --ui-red-line: #F9C9C4;
+    --ui-red-text: #912018;
+    --ui-warn-soft: #FFFAEB;
+}
+
+html.dark {
+    --ui-bg: #0E1320;
+    --ui-surface: #171E2E;
+    --ui-text: #EAEEF7;
+    --ui-muted: #A6B0C5;
+    --ui-placeholder: #6B7690;
+    --ui-border: #2A3347;
+    --ui-track: #2C364B;
+    --ui-seg: #222A3D;
+    --ui-soft: #222A3B;
+    --ui-soft-text: #B8C1D4;
+    --ui-accent: #9DB0FF;
+    --ui-primary: #3B57E8;
+    --ui-primary-hover: #2F48CC;
+    --ui-accent-soft: #222C4D;
+    --ui-accent-line: #384678;
+    --ui-green: #5FD39A;
+    --ui-green-soft: #15352A;
+    --ui-red: #D92D20;
+    --ui-red-soft: #3A1C1C;
+    --ui-red-line: #6B2B27;
+    --ui-red-text: #FFC9C3;
+    --ui-warn-soft: #3A2E12;
+}
+
+/* خلفية هادئة بدل النقش */
+html body,
+html.dark body { background: var(--ui-bg); }
+
+#app-screen .hidden,
+#auth-screen .hidden { display: none !important; }
+
+.ui-scope { color: var(--ui-text); font-family: 'Tajawal', sans-serif; }
+.ui-scope :focus-visible { outline: 3px solid var(--ui-accent); outline-offset: 2px; }
+.ui-scope h1, .ui-scope h2, .ui-scope h3, .ui-scope p { margin: 0; }
+.ui-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ===== عناصر مشتركة ===== */
+.ui-btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; min-height: 52px; padding: 0 20px; box-sizing: border-box;
+    border: 1px solid transparent; border-radius: 14px;
+    font-size: 17px; font-weight: 800; text-decoration: none; cursor: pointer;
+    transition: background-color .15s, border-color .15s;
+}
+.ui-btn i { font-size: 20px; }
+.ui-btn:disabled { opacity: .7; cursor: wait; }
+.ui-btn-primary { background-color: var(--ui-primary); color: #fff; }
+@media (hover: hover) { .ui-btn-primary:hover { background-color: var(--ui-primary-hover); } }
+.ui-btn-secondary { background-color: var(--ui-surface); color: var(--ui-text); border-color: var(--ui-border); }
+@media (hover: hover) { .ui-btn-secondary:hover { border-color: var(--ui-accent); } }
+.ui-btn-whatsapp { background-color: #128C4B; color: #fff; letter-spacing: .05em; }
+
+.ui-iconbtn {
+    position: relative; flex: none; width: 44px; height: 44px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--ui-border); border-radius: 12px;
+    background-color: var(--ui-surface); color: var(--ui-text);
+    font-size: 21px; cursor: pointer;
+}
+
+.ui-badge {
+    position: absolute; top: -6px; left: -6px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 10px; background: #C81E1E; color: #fff;
+    font-size: 11px; font-weight: 800; line-height: 1;
+}
+
+.ui-card { background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 18px; padding: 22px; box-sizing: border-box; }
+
+.ui-bigicon {
+    width: 64px; height: 64px; margin: 0 auto 14px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 20px; font-size: 34px;
+}
+.ui-bigicon.green { background: var(--ui-green-soft); color: var(--ui-green); }
+.ui-bigicon.amber { background: var(--ui-warn-soft); color: #B54708; }
+html.dark .ui-bigicon.amber { color: #FDB022; }
+
+/* ===== صفحة الترحيب ===== */
+.ui-landing {
+    position: relative; max-width: 440px; margin: 0 auto;
+    min-height: calc(100vh - 120px); min-height: calc(100dvh - 120px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    text-align: center;
+}
+.ui-landing > .ui-iconbtn { position: absolute; top: 0; left: 0; }
+.ui-logo { width: 88px; height: 88px; border-radius: 22px; object-fit: cover; background: #fff; border: 1px solid var(--ui-border); }
+.ui-landing h1 { font-size: 30px; font-weight: 800; line-height: 1.3; }
+.ui-landing h1 span { display: block; font-size: 18px; font-weight: 700; color: var(--ui-muted); }
+.ui-lead { font-size: 16px; line-height: 1.7; color: var(--ui-muted); max-width: 340px; }
+.ui-actions { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+
+.ui-features {
+    width: 100%; margin: 6px 0 0; padding: 0; list-style: none; text-align: right;
+    background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 16px;
+}
+.ui-features li { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-bottom: 1px solid var(--ui-border); }
+.ui-features li:last-child { border-bottom: 0; }
+.ui-features i {
+    flex: none; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--ui-accent-soft); color: var(--ui-accent); font-size: 21px;
+}
+.ui-features strong { display: block; font-size: 15px; font-weight: 800; }
+.ui-features span { display: block; font-size: 13px; color: var(--ui-muted); }
+
+.ui-social { display: flex; gap: 20px; }
+.ui-social a {
+    display: flex; align-items: center; gap: 6px; min-height: 40px;
+    color: var(--ui-muted); font-size: 14px; font-weight: 700; text-decoration: none;
+}
+@media (hover: hover) { .ui-social a:hover { color: var(--ui-accent); } }
+.ui-social i { font-size: 20px; }
+
+/* ===== الدخول والتسجيل ===== */
+.ui-auth { max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.ui-auth-top { display: flex; justify-content: space-between; }
+.ui-auth-head { text-align: center; margin-bottom: 18px; }
+.ui-auth-head .ui-logo { width: 64px; height: 64px; border-radius: 16px; margin: 0 auto 10px; display: block; }
+.ui-auth-head h2 { font-size: 22px; font-weight: 800; }
+.ui-auth-head p { font-size: 14px; color: var(--ui-muted); }
+
+.ui-seg {
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px;
+    padding: 4px; border-radius: 14px; background: var(--ui-seg);
+}
+.ui-seg button {
+    height: 42px; border: 0; border-radius: 10px; background-color: transparent;
+    color: var(--ui-soft-text); font-size: 15px; font-weight: 800; cursor: pointer;
+}
+.ui-seg button.active { background-color: var(--ui-surface); color: var(--ui-text); box-shadow: 0 1px 3px rgba(16, 24, 40, .12); }
+
+.ui-form { margin-top: 18px; display: flex; flex-direction: column; gap: 14px; }
+.ui-field { min-width: 0; }
+.ui-label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+.ui-input {
+    width: 100%; height: 50px; box-sizing: border-box; padding: 0 14px;
+    border: 1px solid var(--ui-border); border-radius: 12px;
+    background-color: var(--ui-surface); color: var(--ui-text);
+    font-family: inherit; font-size: 16px; font-weight: 700; outline: none;
+}
+.ui-input:focus { border-color: var(--ui-accent); box-shadow: 0 0 0 3px var(--ui-accent-soft); }
+.ui-input::placeholder { color: var(--ui-placeholder); font-weight: 500; }
+select.ui-input { cursor: pointer; }
+.ui-input.ui-ltr { direction: ltr; text-align: right; }
+.ui-row { display: flex; gap: 10px; }
+.ui-row > * { flex: 1; }
+.ui-hint { font-size: 13px; color: var(--ui-muted); margin-top: 5px; }
+.ui-pass { position: relative; }
+.ui-pass .ui-input { padding-left: 52px; }
+.ui-eye {
+    position: absolute; left: 3px; top: 3px; width: 44px; height: 44px;
+    display: flex; align-items: center; justify-content: center;
+    border: 0; background: transparent; color: var(--ui-muted); font-size: 21px; cursor: pointer;
+}
+.ui-link { align-self: flex-start; border: 0; background: transparent; padding: 4px 0; color: var(--ui-accent); font-size: 14px; font-weight: 700; cursor: pointer; }
+
+/* ===== بانتظار التفعيل ونافذة نجاح التسجيل ===== */
+.ui-message { text-align: center; display: flex; flex-direction: column; gap: 12px; }
+.ui-message .ui-bigicon { margin-bottom: 2px; }
+.ui-message h2, .ui-message h3 { font-size: 21px; font-weight: 800; }
+.ui-message p { font-size: 15px; line-height: 1.8; color: var(--ui-muted); }
+#pending-screen .ui-card { max-width: 420px; margin: 48px auto 0; }
+#registration-success-modal .ui-card { width: 100%; max-width: 380px; max-height: 92vh; overflow-y: auto; }
+
+/* ===== واجهة التلميذ ===== */
+#app-screen.active { animation: none; }
+.ui-app { max-width: 640px; margin: 0 auto; }
+
+.ui-return {
+    width: 100%; min-height: 44px; margin-bottom: 12px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    border: 0; border-radius: 12px; background-color: #C2410C; color: #fff;
+    font-size: 15px; font-weight: 800; cursor: pointer;
+}
+
+.ui-topbar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.ui-who { flex: 1; min-width: 0; }
+.ui-who h1 { font-size: 21px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; font-size: 13px; color: var(--ui-muted); }
+.ui-rank { display: inline-flex; align-items: center; gap: 3px; }
+
+.ui-live {
+    width: 100%; display: flex; align-items: center; gap: 10px; box-sizing: border-box;
+    margin-bottom: 12px; padding: 7px 8px; text-align: right;
+    border: 1px solid var(--ui-red-line); border-radius: 14px;
+    background-color: var(--ui-red-soft); color: var(--ui-red-text);
+    font-size: 15px; font-weight: 800; cursor: pointer;
+}
+.ui-live-dot { flex: none; width: 10px; height: 10px; margin-inline-start: 8px; border-radius: 50%; background: var(--ui-red); animation: ui-pulse 1.4s ease-in-out infinite; }
+.ui-live-cta { margin-inline-start: auto; padding: 7px 18px; border-radius: 10px; background: var(--ui-red); color: #fff; font-size: 14px; }
+@keyframes ui-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .ui-live-dot { animation: none; } }
+
+.ui-continue {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 14px 16px;
+    border-radius: 16px; background: var(--ui-primary); color: #fff;
+}
+.ui-continue-text { flex: 1; min-width: 0; }
+.ui-continue small { display: block; font-size: 13px; color: #DCE3FF; }
+.ui-continue strong { display: block; font-size: 17px; font-weight: 800; line-height: 1.45; }
+.ui-continue .ui-continue-lesson { display: block; font-size: 14px; color: #DCE3FF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui-continue button {
+    flex: none; height: 44px; padding: 0 18px; border: 0; border-radius: 12px;
+    background-color: #fff; color: #2447E5; font-size: 15px; font-weight: 800; cursor: pointer;
+}
+
+.ui-section-head { display: flex; align-items: center; justify-content: space-between; margin: 0 2px 8px; }
+.ui-section-head h2 { font-size: 17px; font-weight: 800; }
+.ui-section-head .ui-iconbtn { width: 40px; height: 36px; border: 0; background: transparent; color: var(--ui-muted); }
+.ui-search { margin-bottom: 10px; }
+
+.ui-list { background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 16px; overflow: hidden; }
+.ui-unit-row {
+    width: 100%; min-height: 68px; box-sizing: border-box; display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px; text-align: right; cursor: pointer;
+    border: 0; border-bottom: 1px solid var(--ui-border); background-color: transparent; color: var(--ui-text);
+}
+.ui-unit-row:last-child { border-bottom: 0; }
+@media (hover: hover) { .ui-unit-row:hover { background-color: var(--ui-soft); } }
+.ui-thumb {
+    position: relative; flex: none; width: 48px; height: 48px; border-radius: 12px;
+    background-color: var(--ui-soft); background-size: cover; background-position: center;
+}
+.ui-thumb-done {
+    position: absolute; bottom: -4px; left: -4px; width: 20px; height: 20px; box-sizing: border-box;
+    display: flex; align-items: center; justify-content: center;
+    border: 2px solid var(--ui-surface); border-radius: 50%; background: #067647; color: #fff; font-size: 10px;
+}
+.ui-unit-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.ui-unit-name { font-size: 15px; font-weight: 700; line-height: 1.4; }
+.ui-unit-pct { flex: none; width: 40px; text-align: left; font-size: 13px; color: var(--ui-muted); }
+
+.ui-bar { display: block; height: 5px; border-radius: 5px; background: var(--ui-track); overflow: hidden; }
+.ui-bar > span { display: block; height: 100%; border-radius: 5px; background: var(--ui-accent); }
+.ui-bar.done > span { background: var(--ui-green); }
+
+.ui-empty { padding: 28px 14px; text-align: center; color: var(--ui-muted); font-weight: 700; border: 1px dashed var(--ui-border); border-radius: 14px; }
+
+/* ===== صفحة الوحدة ===== */
+.ui-unit-head { display: none; }
+#app-screen.ui-unit .ui-unit-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+#app-screen.ui-unit .ui-home-only { display: none !important; }
+.ui-unit-titles { flex: 1; min-width: 0; }
+.ui-unit-titles h1 { font-size: 18px; font-weight: 800; line-height: 1.4; }
+.ui-unit-titles div { font-size: 13px; color: var(--ui-muted); }
+
+.ui-pomo {
+    flex: none; display: flex; align-items: center; gap: 2px; padding: 3px;
+    border: 1px solid var(--ui-border); border-radius: 12px; background: var(--ui-surface);
+}
+.ui-pomo button {
+    width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
+    border: 0; border-radius: 9px; background-color: transparent; color: var(--ui-muted); font-size: 17px; cursor: pointer;
+}
+.ui-pomo .ui-pomo-play { background-color: var(--ui-accent-soft); color: var(--ui-accent); }
+.ui-pomo .ui-pomo-play.running { background-color: #F79009; color: #101828; }
+.ui-pomo-time { min-width: 46px; display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.ui-pomo-time b { font-size: 14px; font-variant-numeric: tabular-nums; }
+.ui-pomo-time small { font-size: 9px; color: var(--ui-muted); white-space: nowrap; }
+
+.ui-tabs { margin: 14px 0 12px; }
+.ui-lessons { display: flex; flex-direction: column; gap: 10px; }
+.ui-lesson {
+    width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 14px;
+    text-align: right; cursor: pointer;
+    border: 1px solid var(--ui-border); border-radius: 14px; background-color: var(--ui-surface); color: var(--ui-text);
+}
+@media (hover: hover) { .ui-lesson:hover { border-color: var(--ui-accent); } }
+.ui-lesson.is-next { padding: 13px; border: 2px solid var(--ui-accent); }
+.ui-lesson.is-highlight { padding: 13px; border: 2px solid #F79009; background-color: var(--ui-warn-soft); }
+.ui-lesson-ico {
+    flex: none; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
+    border-radius: 50%; background: var(--ui-soft); color: var(--ui-soft-text); font-size: 16px;
+}
+.ui-lesson.is-done .ui-lesson-ico { background: var(--ui-green-soft); color: var(--ui-green); }
+.ui-lesson.is-next .ui-lesson-ico { background: var(--ui-primary); color: #fff; }
+.ui-lesson-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ui-lesson-title { font-size: 15px; font-weight: 700; line-height: 1.55; overflow-wrap: anywhere; }
+.ui-lesson-state { font-size: 13px; color: var(--ui-muted); }
+.ui-lesson.is-done .ui-lesson-state { color: var(--ui-green); }
+.ui-lesson.is-next .ui-lesson-state { color: var(--ui-accent); font-weight: 700; }
+.ui-lesson-kind { font-size: 12px; color: var(--ui-muted); }
+
+.ui-ask {
+    width: 100%; min-height: 48px; margin-top: 16px; display: flex; align-items: center; justify-content: center; gap: 8px;
+    border: 1px solid var(--ui-accent-line); border-radius: 12px; background-color: var(--ui-accent-soft); color: var(--ui-accent);
+    font-size: 15px; font-weight: 800; cursor: pointer;
+}
+
+/* ===== شريط التنقل السفلي ===== */
+.ui-nav {
+    position: fixed; right: 0; left: 0; bottom: 0; z-index: 45; display: flex; justify-content: center;
+    padding: 5px 8px calc(7px + env(safe-area-inset-bottom));
+    background: var(--ui-surface); border-top: 1px solid var(--ui-border);
+}
+.ui-nav button {
+    position: relative; flex: 1; max-width: 160px; min-height: 50px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    border: 0; background-color: transparent; color: var(--ui-muted); font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.ui-nav button i { font-size: 23px; }
+.ui-nav button.active { color: var(--ui-accent); font-weight: 800; }
+.ui-nav .ui-badge { top: 1px; left: calc(50% - 24px); }
+
+/* ===== اللوحات المنبثقة (الإشعارات، الترتيب) ===== */
+.ui-sheet {
+    position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center;
+    background: rgba(16, 24, 40, .55);
+}
+.ui-sheet-panel {
+    width: 100%; max-width: 520px; max-height: 78vh; overflow-y: auto; box-sizing: border-box;
+    padding: 14px 16px calc(20px + env(safe-area-inset-bottom));
+    background: var(--ui-surface); border-radius: 20px 20px 0 0;
+}
+.ui-sheet-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.ui-sheet-head h3 { flex: 1; font-size: 18px; font-weight: 800; }
+.ui-sheet-head button {
+    width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
+    border: 0; border-radius: 10px; background-color: var(--ui-soft); color: var(--ui-text); font-size: 18px; cursor: pointer;
+}
+@media (min-width: 640px) {
+    .ui-sheet { align-items: center; }
+    .ui-sheet-panel { border-radius: 20px; }
+}
+
+/* تنبيه برسالة جديدة داخل صفحة الوحدة */
+#app-screen:has(#student-chat-badge:not(.hidden)) .ui-ask::after {
+    content: 'رسالة جديدة'; padding: 2px 8px; border-radius: 8px; background: #C81E1E; color: #fff; font-size: 11px;
+}
+
+#app-screen .ui-search input::-webkit-search-cancel-button { cursor: pointer; }
+
+input[type="search"].ui-input { -webkit-appearance: none; appearance: none; }
