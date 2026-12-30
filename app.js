@@ -193,6 +193,8 @@ window.addEventListener('popstate', (event) => {
         { id: 'live-room', closeFn: window.closeLiveRoom },
         { id: 'chat-modal', closeFn: window.closeChat },
         { id: 'settings-modal', closeFn: window.closeSettings },
+        { id: 'ui-notif-sheet', closeFn: (fromPop) => window.closeSheet('ui-notif-sheet', fromPop) },
+        { id: 'ui-rank-sheet', closeFn: (fromPop) => window.closeSheet('ui-rank-sheet', fromPop) },
         { id: 'confirm-modal', closeFn: (val) => { if(window.closeConfirm) window.closeConfirm(false); } }
     ];
     
@@ -248,7 +250,8 @@ window.addEventListener('popstate', (event) => {
         if (state.studentMode) {
             window.studentViewMode = state.studentMode;
             if (state.studentActiveBranchTab) window.studentActiveBranchTab = state.studentActiveBranchTab;
-            window.renderProgramUI(window.currentSections, 'student-program-view', false, false);
+            if (document.getElementById('lesson-search')?.value.trim()) window.executeStudentSearch();
+            else window.renderProgramUI(window.currentSections, 'student-program-view', false, false);
         }
     }
 });
@@ -315,13 +318,8 @@ window.updatePomodoroUI = () => {
 
     const btn = document.getElementById('pomodoro-toggle-btn');
     if (btn) {
-        if (isPomodoroRunning) {
-            btn.innerHTML = '<i class="ph-fill ph-pause"></i>';
-            btn.className = "w-12 h-12 bg-amber-400 text-slate-900 hover:bg-amber-50 rounded-xl text-xl transition shadow-sm flex items-center justify-center shrink-0";
-        } else {
-            btn.innerHTML = '<i class="ph-fill ph-play"></i>';
-            btn.className = "w-12 h-12 bg-white text-blue-700 hover:bg-blue-50 rounded-xl text-xl transition shadow-sm flex items-center justify-center shrink-0";
-        }
+        btn.innerHTML = isPomodoroRunning ? '<i class="ph-fill ph-pause"></i>' : '<i class="ph-fill ph-play"></i>';
+        btn.classList.toggle('running', isPomodoroRunning);
     }
 };
 
@@ -567,15 +565,6 @@ const levelNames = {
     "h_y1": "أولى ثانوي", "h_y2": "الثانية ثانوي", "h_y3": "الثالثة ثانوي"
 };
 
-const gridColors = [
-    'from-red-500 to-rose-600 shadow-red-500/40 text-white',
-    'from-orange-500 to-amber-600 shadow-orange-500/40 text-white',
-    'from-yellow-400 to-yellow-500 shadow-yellow-500/40 text-slate-800', 
-    'from-emerald-400 to-teal-500 shadow-emerald-500/40 text-white',
-    'from-blue-500 to-indigo-600 shadow-blue-500/40 text-white',
-    'from-indigo-500 to-violet-600 shadow-indigo-500/40 text-white',
-    'from-purple-500 to-fuchsia-600 shadow-purple-500/40 text-white'
-];
 
 const getStudentBadge = (xp) => {
     if (xp >= 500) return { name: 'عالم (أينشتاين)', icon: '<i class="ph-fill ph-atom"></i>', cls: 'bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-400 border-purple-200 dark:border-purple-800' };
@@ -798,51 +787,33 @@ window.openExistingAccount = () => {
 
 window.toggleAuthMode = (pushHistory = true) => {
     window.isRegistering = !window.isRegistering;
+    const reg = window.isRegistering;
     
     if (pushHistory && history.state) {
-        history.pushState({ screen: 'auth-screen', isRegistering: window.isRegistering }, "");
+        history.pushState({ screen: 'auth-screen', isRegistering: reg }, "");
     }
-    const titleEl = document.getElementById('auth-title');
-    if(titleEl) titleEl.innerText = window.isRegistering ? "حساب جديد" : "أكاديمية حمانة";
-    
-    const btnEl = document.getElementById('auth-action-btn');
-    if(btnEl) btnEl.innerHTML = window.isRegistering ? '<i class="ph-bold ph-paper-plane-tilt"></i> إرسال الطلب' : '<i class="ph-bold ph-sign-in"></i> تسجيل الدخول';
-    
-    const switchEl = document.getElementById('switch-mode-text');
-    if(switchEl) switchEl.innerHTML = window.isRegistering ? 'لديك حساب بالفعل؟ سجل دخولك <i class="ph-bold ph-arrow-left"></i>' : '<i class="ph-fill ph-rocket-launch"></i> إنشاء حساب تلميذ جديد';
-    
-    const authScreen = document.getElementById('auth-screen');
-    const loginNameCont = document.getElementById('login-name-container');
-    const regNamesCont = document.getElementById('register-names-container');
-    const regParentPhoneCont = document.getElementById('register-parent-phone-container');
-    const levelSelect = document.getElementById('user-level'); 
-    const levelIcon = document.getElementById('level-icon');
-    const forgotPassCont = document.getElementById('forgot-password-container');
-    
-    if(window.isRegistering) {
-        if(authScreen) {
-            authScreen.classList.remove('max-w-md');
-            authScreen.classList.add('max-w-2xl', 'transition-all', 'duration-500'); 
-        }
-        if(loginNameCont) loginNameCont.classList.add('hidden');
-        if(regNamesCont) { regNamesCont.classList.remove('hidden'); regNamesCont.classList.add('flex'); }
-        if(regParentPhoneCont) { regParentPhoneCont.classList.remove('hidden'); regParentPhoneCont.classList.add('flex'); }
-        if(levelSelect) levelSelect.classList.remove('hidden'); 
-        if(levelIcon) levelIcon.classList.remove('hidden');
-        if(forgotPassCont) forgotPassCont.classList.add('hidden');
-    } else {
-        if(authScreen) {
-            authScreen.classList.remove('max-w-2xl');
-            authScreen.classList.add('max-w-md');
-        }
-        if(loginNameCont) loginNameCont.classList.remove('hidden');
-        if(regNamesCont) { regNamesCont.classList.add('hidden'); regNamesCont.classList.remove('flex'); }
-        if(regParentPhoneCont) { regParentPhoneCont.classList.add('hidden'); regParentPhoneCont.classList.remove('flex'); }
-        if(levelSelect) levelSelect.classList.add('hidden'); 
-        if(levelIcon) levelIcon.classList.add('hidden');
-        if(forgotPassCont) forgotPassCont.classList.remove('hidden');
-    }
+    const byId = (id) => document.getElementById(id);
+
+    if (byId('auth-title')) byId('auth-title').innerText = reg ? "حساب تلميذ جديد" : "أهلاً بعودتك";
+    if (byId('auth-action-btn')) byId('auth-action-btn').innerHTML = reg ? '<i class="ph-bold ph-paper-plane-tilt"></i> إرسال الطلب' : 'تسجيل الدخول';
+
+    ['register-names-container', 'level-container', 'register-parent-phone-container', 'ui-pass-hint'].forEach(id => byId(id)?.classList.toggle('hidden', !reg));
+    ['login-name-container', 'forgot-password-container'].forEach(id => byId(id)?.classList.toggle('hidden', reg));
+
+    [['ui-tab-login', !reg], ['ui-tab-register', reg]].forEach(([id, on]) => {
+        byId(id)?.classList.toggle('active', on);
+        byId(id)?.setAttribute('aria-pressed', String(on));
+    });
+    byId('password')?.setAttribute('autocomplete', reg ? 'new-password' : 'current-password');
 };
+
+window.setAuthMode = (reg) => {
+    if (!!window.isRegistering === reg) return;
+    window.toggleAuthMode(false);
+    if (history.state) history.replaceState({ screen: 'auth-screen', isRegistering: reg }, "");
+};
+
+window.backToLanding = () => switchScreen('landing-screen');
 
 window.togglePasswordVisibility = () => {
     const passInput = document.getElementById('password');
@@ -1342,6 +1313,7 @@ window.loginAsStudent = (studentUsername) => {
 
     window.originalAdminRecord = { ...window.currentUserRecord };
     window.currentUserRecord = { username: studentObj.id, ...studentObj.data };
+    resetStudentView();
     window.studentViewMode = 'grid'; 
     
     document.getElementById('display-username').innerText = window.currentUserRecord.username.replace(/_/g, ' ');
@@ -1369,6 +1341,7 @@ window.returnToAdmin = () => {
     if(!window.originalAdminRecord) return;
     window.currentUserRecord = { ...window.originalAdminRecord };
     window.originalAdminRecord = null;
+    resetStudentView();
     
     document.getElementById('return-admin-btn').classList.add('hidden');
     document.getElementById('student-settings-btn').classList.remove('hidden');
@@ -1425,6 +1398,7 @@ window.logout = async () => {
         
         window.currentUserRecord = null; 
         window.originalAdminRecord = null;
+        resetStudentView();
         
         // إعادة تهيئة الواجهة
         try {
@@ -2411,6 +2385,9 @@ window.goToUpdate = (branchTitle, updateId, updateTitle) => {
     if (targetBranchId) {
         window.studentActiveBranchTab = targetBranchId; 
         window.studentViewMode = 'details'; 
+        window.studentActiveCat = null;
+        window.closeSheet('ui-notif-sheet', true);
+        setUnitHistory(targetBranchId);
         window.renderProgramUI(window.currentSections, 'student-program-view', false);
         
         let metaUpdates = window.currentUpdates || [];
@@ -2419,8 +2396,7 @@ window.goToUpdate = (branchTitle, updateId, updateTitle) => {
         window.renderStudentNotifications(myUpdates, hidden);
         
         setTimeout(() => {
-            const targetView = document.getElementById('student-program-view');
-            if(targetView) targetView.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            document.querySelector('#student-program-view .is-highlight')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }, 200);
     }
 };
@@ -2432,17 +2408,9 @@ window.renderStudentNotifications = (myUpdates, hiddenUpdates) => {
 
     sortedUpdates.forEach(update => {
         notifHtml += `
-            <button id="notif-${update.id}" onclick="goToUpdate('${escapeHtml(update.branch)}', '${update.id}', '${escapeHtml(update.title).replace(/'/g, "\\'")}')" class="w-full text-right flex items-start gap-3 p-3 rounded-xl border bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 transition shadow-sm hover:shadow-md hover:scale-[1.02] mb-2 last:mb-0">
-                <div class="notif-icon w-8 h-8 rounded-full bg-white dark:bg-slate-700 flex items-center justify-center flex-shrink-0 shadow-sm text-blue-600 dark:text-blue-400 animate-pulse">
-                    <i class="ph-bold ph-bell-ringing"></i>
-                </div>
-                <div class="flex-1">
-                    <div class="font-black text-sm text-slate-800 dark:text-white leading-tight mb-1">${update.title}</div>
-                    <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400">في وحدة: ${update.branch}</div>
-                </div>
-                <div class="self-center flex-shrink-0 bg-blue-100 dark:bg-blue-900/50 rounded-lg px-2 py-1">
-                    <span class="text-[10px] font-black text-blue-600 dark:text-blue-400">تصفح <i class="ph-bold ph-arrow-left"></i></span>
-                </div>
+            <button type="button" id="notif-${update.id}" onclick="goToUpdate('${escapeHtml(update.branch)}', '${update.id}', '${escapeHtml(update.title).replace(/'/g, "\\'")}')" class="ui-lesson">
+                <span class="ui-lesson-ico"><i class="ph-bold ph-bell-ringing"></i></span>
+                <span class="ui-lesson-text"><span class="ui-lesson-title">${update.title}</span><span class="ui-lesson-state">في وحدة: ${update.branch}</span></span>
             </button>`;
     });
 
@@ -2462,7 +2430,7 @@ window.renderStudentNotifications = (myUpdates, hiddenUpdates) => {
         if (sortedUpdates.length > 0) {
             container.innerHTML = notifHtml;
         } else {
-            container.innerHTML = '<div class="text-center text-slate-500 dark:text-slate-400 text-sm font-bold p-6 opacity-70"><i class="ph-fill ph-bell-slash text-5xl mb-3"></i><br>لا توجد دروس أو إشعارات جديدة</div>';
+            container.innerHTML = '<div class="ui-empty">لا توجد إشعارات جديدة</div>';
         }
     }
 };
@@ -2489,22 +2457,12 @@ const calculateProgressXP = (levelId, data, sections) => {
 const updateProgressUI = (sections) => {
     if(!window.currentUserRecord || window.currentUserRecord.role === 'admin') return;
     let result = calculateProgressXP(window.currentUserRecord.level, window.currentUserRecord, sections);
-    const bar = document.getElementById('progress-bar-fill'); const txt = document.getElementById('progress-text-xp');
-    if(bar) bar.style.width = `${result.percent}%`; 
+    const txt = document.getElementById('progress-text-xp');
     if(txt) txt.innerText = `${result.xp}`;
 
     const badgeInfo = getStudentBadge(result.xp);
     const rankBadgeEl = document.getElementById('student-rank-badge');
-    const iconBadgeEl = document.getElementById('student-badge-icon');
-    
-    if (rankBadgeEl) {
-        rankBadgeEl.innerHTML = `${badgeInfo.icon} ${badgeInfo.name}`;
-        rankBadgeEl.className = `text-sm font-black px-3 py-1 rounded-lg border shadow-sm transition-colors flex items-center gap-1 ${badgeInfo.cls}`;
-    }
-    if (iconBadgeEl) {
-        iconBadgeEl.innerHTML = badgeInfo.icon;
-        iconBadgeEl.className = `w-14 h-14 rounded-2xl shadow-lg flex items-center justify-center text-3xl transition-colors ${badgeInfo.cls}`;
-    }
+    if (rankBadgeEl) rankBadgeEl.innerHTML = `${badgeInfo.icon} ${badgeInfo.name}`;
     
     const streakEl = document.getElementById('student-streak-count');
     if (streakEl) streakEl.innerText = window.currentUserRecord.streak || 0;
@@ -2516,7 +2474,7 @@ window.trackLinkClick = async (branchId, cat, lIdx, url) => {
     window.highlightedLessonTitle = null;
     let btnEl = document.getElementById(`lesson-btn-${branchId}-${cat}-${lIdx}`);
     if (btnEl) {
-        btnEl.classList.remove('ring-4', 'ring-yellow-400', 'bg-yellow-50', 'dark:bg-yellow-900/30', 'shadow-lg', 'animate-pulse', 'z-10', 'scale-[1.02]', 'border-yellow-300');
+        btnEl.classList.remove('is-highlight');
     }
     
     if (window.currentUserRecord && window.currentUserRecord.role !== 'admin') {
@@ -2566,57 +2524,224 @@ const escapeHtml = (unsafeText) => {
         .replace(/'/g, "&#039;");
 };
 
+// ===== واجهة التلميذ: الرئيسية وصفحة الوحدة =====
+const branchCats = (branch) => branch.id === 'm4_b5' ? ['past_exams', 'mock_exams'] : (branch.id.includes('_s') ? ['terms', 'exams'] : ['lessons', 'exercises']);
+
+const studentBranches = (sections) => {
+    const level = window.currentUserRecord?.level;
+    let list = [];
+    (sections || []).forEach(p => p.years.forEach(y => { if (y.id === level) list = y.branches || []; }));
+    return list;
+};
+
+const branchItems = (branch) => branchCats(branch).flatMap(cat =>
+    (branch.categories[cat] || []).map((lnk, lIdx) => ({ branch, cat, lIdx, lnk, key: `${branch.id}_${cat}_${lIdx}` })));
+
+const lessonCall = (it) => escapeHtml(`trackLinkClick('${it.branch.id}', '${it.cat}', ${it.lIdx}, '${it.lnk.url.replace(/'/g, "\\'")}')`);
+
+const lessonRow = (it, { done, next, highlight, anchor, state }) => `
+    <button type="button"${anchor ? ` id="lesson-btn-${it.branch.id}-${it.cat}-${it.lIdx}"` : ''} class="ui-lesson${done ? ' is-done' : ''}${next ? ' is-next' : ''}${highlight ? ' is-highlight' : ''}" onclick="${lessonCall(it)}">
+        <span class="ui-lesson-ico"><i class="${done ? 'ph-bold ph-check' : 'ph-fill ph-play'}"></i></span>
+        <span class="ui-lesson-text"><span class="ui-lesson-title">${escapeHtml(it.lnk.title)}</span><span class="ui-lesson-state">${state}</span></span>
+    </button>`;
+
+const progressOf = (items, clicked) => {
+    const done = items.filter(it => clicked.includes(it.key)).length;
+    return { done, total: items.length, percent: items.length ? Math.round(done / items.length * 100) : 0, complete: items.length > 0 && done === items.length };
+};
+
+// أول درس لم يُشاهد، بدءاً من الوحدة التي شاهد فيها آخر درس
+const findNextLesson = (branches, clicked) => {
+    const all = branches.map(branchItems);
+    let start = -1;
+    for (let i = clicked.length - 1; i >= 0 && start < 0; i--) start = all.findIndex(items => items.some(it => it.key === clicked[i]));
+    const first = start < 0 ? 0 : start;
+    for (let n = 0; n < all.length; n++) {
+        const next = all[(first + n) % all.length].find(it => !clicked.includes(it.key));
+        if (next) return { ...next, started: start >= 0 };
+    }
+    return null;
+};
+
+const buildContinueCard = (branches, clicked) => {
+    const next = findNextLesson(branches, clicked);
+    if (!next) return '';
+    return `<div class="ui-continue">
+        <div class="ui-continue-text">
+            <small>${next.started ? 'تابع من حيث توقفت' : 'ابدأ من هنا'}</small>
+            <strong>${escapeHtml(next.branch.title)}</strong>
+            <span class="ui-continue-lesson">${escapeHtml(next.lnk.title)}</span>
+        </div>
+        <button type="button" onclick="${lessonCall(next)}">${next.started ? 'متابعة' : 'ابدأ'}</button>
+    </div>`;
+};
+
+const buildUnitList = (branches, clicked) => `<div class="ui-list">` + branches.map(branch => {
+    const { total, percent, complete } = progressOf(branchItems(branch), clicked);
+    const image = getBranchImage(branch.id, branch.title).replace('w=1000', 'w=160');
+    return `<button type="button" class="ui-unit-row" onclick="openUnit('${branch.id}')">
+        <span class="ui-thumb" style="background-image: url('${image}')">${complete ? '<span class="ui-thumb-done"><i class="ph-bold ph-check"></i></span>' : ''}</span>
+        <span class="ui-unit-main">
+            <span class="ui-unit-name">${escapeHtml(branch.title)}</span>
+            <span class="ui-bar${complete ? ' done' : ''}"><span style="width: ${percent}%"></span></span>
+        </span>
+        <span class="ui-unit-pct">${total ? percent + '%' : '—'}</span>
+    </button>`;
+}).join('') + `</div>`;
+
+const buildUnitPage = (branch, clicked) => {
+    const cats = branchCats(branch);
+    const items = branchItems(branch);
+    const { done, total, percent, complete } = progressOf(items, clicked);
+    const wanted = window.highlightedLessonTitle?.trim();
+    const highlighted = wanted ? items.find(it => it.lnk.title.trim() === wanted) : null;
+    const active = highlighted?.cat
+        || (cats.includes(window.studentActiveCat) ? window.studentActiveCat : cats.find(c => items.some(it => it.cat === c)) || cats[0]);
+    window.studentActiveCat = active;
+
+    document.getElementById('ui-unit-title').textContent = branch.title;
+    document.getElementById('ui-unit-count').textContent = total ? `أنجزت ${done} من ${total}` : 'لا يوجد محتوى بعد';
+
+    const tabs = cats.map(cat => `<button type="button" data-cat="${cat}" class="${cat === active ? 'active' : ''}" onclick="showUnitTab('${cat}')">${catConfig[cat].title} (${items.filter(it => it.cat === cat).length})</button>`).join('');
+
+    const panels = cats.map(cat => {
+        const list = items.filter(it => it.cat === cat);
+        const nextKey = list.find(it => !clicked.includes(it.key))?.key;
+        const rows = list.map(it => {
+            const isDone = clicked.includes(it.key);
+            const isHighlight = it.key === highlighted?.key;
+            const isNext = !isHighlight && it.key === nextKey;
+            const state = isHighlight ? 'محتوى جديد' : isDone ? 'شاهدته' : isNext ? 'التالي لك' : 'لم تشاهده بعد';
+            return lessonRow(it, { done: isDone, next: isNext, highlight: isHighlight, anchor: true, state });
+        }).join('');
+        return `<div class="ui-lessons${cat === active ? '' : ' hidden'}" data-panel="${cat}">${rows || '<div class="ui-empty">لا يوجد محتوى هنا بعد</div>'}</div>`;
+    }).join('');
+
+    // لا زر دردشة في وضع المراقبة
+    const ask = window.originalAdminRecord ? '' : `<button type="button" class="ui-ask" onclick="openChat('admin')"><i class="ph-bold ph-chat-circle-dots"></i> اسأل الأستاذ</button>`;
+
+    return `<span class="ui-bar${complete ? ' done' : ''}"><span style="width: ${percent}%"></span></span>
+        <div class="ui-seg ui-tabs">${tabs}</div>
+        ${panels}${ask}`;
+};
+
+const buildStudentView = (sections) => {
+    const clicked = window.currentUserRecord?.clickedLinks || [];
+    const branches = studentBranches(sections);
+    if (!window.studentViewMode) window.studentViewMode = 'grid';
+    const branch = window.studentViewMode === 'details' ? branches.find(b => b.id === window.studentActiveBranchTab) : null;
+
+    document.getElementById('app-screen').classList.toggle('ui-unit', !!branch);
+    document.getElementById('ui-continue').innerHTML = branch ? '' : buildContinueCard(branches, clicked);
+
+    if (!branches.length) return '<div class="ui-empty">لا يوجد محتوى لمستواك بعد</div>';
+    return branch ? buildUnitPage(branch, clicked) : buildUnitList(branches, clicked);
+};
+
+function setUnitHistory(branchId) {
+    if (history.state?.screen !== 'app-screen') return;
+    const details = { screen: 'app-screen', studentMode: 'details', studentActiveBranchTab: branchId };
+    if (history.state.modalOpen) history.replaceState(details, "");
+    else {
+        history.replaceState({ screen: 'app-screen', studentMode: 'grid' }, "");
+        history.pushState(details, "");
+    }
+    lastRenderState = `student_details_${branchId}`;
+}
+
+function resetStudentView() {
+    window.studentViewMode = 'grid';
+    window.studentActiveCat = null;
+    window.highlightedLessonTitle = null;
+    const search = document.getElementById('lesson-search');
+    if (search) search.value = '';
+    document.getElementById('ui-search-wrap')?.classList.add('hidden');
+    document.getElementById('app-screen')?.classList.remove('ui-unit');
+    ['ui-continue', 'student-program-view', 'student-notifications-container', 'leaderboard-container'].forEach(id => {
+        const el = document.getElementById(id); if (el) el.innerHTML = '';
+    });
+    ['student-global-badge', 'student-chat-badge'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
+}
+
+window.openUnit = (branchId) => {
+    window.studentActiveBranchTab = branchId;
+    window.studentActiveCat = null;
+    window.studentViewMode = 'details';
+    window.highlightedLessonTitle = null;
+    setUnitHistory(branchId);
+    window.renderProgramUI(window.currentSections, 'student-program-view', false);
+    window.scrollTo(0, 0);
+};
+
+window.goStudentHome = () => {
+    const search = document.getElementById('lesson-search');
+    if (search) search.value = '';
+    document.getElementById('ui-search-wrap')?.classList.add('hidden');
+    window.studentViewMode = 'grid';
+    window.highlightedLessonTitle = null;
+    window.renderProgramUI(window.currentSections, 'student-program-view', false);
+    window.scrollTo(0, 0);
+};
+
+window.closeUnit = () => {
+    if (history.state?.studentMode === 'details') history.back();
+    else window.goStudentHome();
+};
+
+window.showUnitTab = (cat) => {
+    window.studentActiveCat = cat;
+    document.querySelectorAll('#student-program-view [data-cat]').forEach(el => el.classList.toggle('active', el.dataset.cat === cat));
+    document.querySelectorAll('#student-program-view [data-panel]').forEach(el => el.classList.toggle('hidden', el.dataset.panel !== cat));
+};
+
+window.openSheet = (id) => {
+    const el = document.getElementById(id);
+    el.classList.remove('hidden');
+    el.classList.add('flex');
+    if (history.state?.screen === 'app-screen') {
+        history.replaceState({ screen: 'app-screen', studentMode: window.studentViewMode || 'grid', studentActiveBranchTab: window.studentActiveBranchTab }, "");
+        history.pushState({ ...history.state, modalOpen: id }, "");
+    }
+    if (id === 'ui-rank-sheet') window.loadLeaderboard();
+};
+
+window.closeSheet = (id, fromPop = false) => {
+    const el = document.getElementById(id);
+    if (!el || !el.classList.contains('flex')) return;
+    el.classList.add('hidden');
+    el.classList.remove('flex');
+    if (!fromPop && history.state?.modalOpen === id) history.back();
+};
+
+window.toggleStudentSearch = () => {
+    const wrap = document.getElementById('ui-search-wrap');
+    const input = document.getElementById('lesson-search');
+    const show = wrap.classList.contains('hidden');
+    wrap.classList.toggle('hidden', !show);
+    if (show) input.focus();
+    else if (input.value) { input.value = ''; window.executeStudentSearch(); }
+};
+
 window.executeStudentSearch = () => {
-    const searchInput = document.getElementById('lesson-search').value.trim();
-    const query = searchInput.toLowerCase(); 
-    const safeQuery = escapeHtml(searchInput); 
-    const container = document.getElementById('student-program-view');
-    
+    const query = document.getElementById('lesson-search').value.trim().toLowerCase();
     if (query === '') { window.renderProgramUI(window.currentSections, 'student-program-view', false); return; }
 
-    let html = `<div class="bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl rounded-[2rem] border border-blue-200 dark:border-blue-800 p-6 shadow-lg animate-[fadeInTab_0.3s_ease]">
-                    <h3 class="text-xl font-black text-blue-600 dark:text-blue-400 mb-6 flex items-center gap-2"><i class="ph-bold ph-magnifying-glass"></i> نتائج البحث عن: "${safeQuery}"</h3>
-                    <div class="space-y-4">`;
-    let found = false; let userLevel = window.currentUserRecord.level; let clickedLinks = window.currentUserRecord.clickedLinks || [];
+    window.studentViewMode = 'grid';
+    document.getElementById('app-screen').classList.remove('ui-unit');
+    document.getElementById('ui-continue').innerHTML = '';
 
-    window.currentSections.forEach(p => p.years.forEach(y => {
-        if(y.id === userLevel) {
-            y.branches.forEach(branch => {
-                let cats = branch.id === 'm4_b5' ? ['past_exams', 'mock_exams'] : (branch.id.includes('_s') ? ['terms', 'exams'] : ['lessons', 'exercises']);
-                cats.forEach(cat => {
-                    let links = branch.categories[cat] || []; let conf = catConfig[cat];
-                    links.forEach((lnk, lIdx) => {
-                        if(lnk.title.toLowerCase().includes(query) || branch.title.toLowerCase().includes(query)) {
-                            found = true; 
-                            let linkId = `${branch.id}_${cat}_${lIdx}`; 
-                            let isRead = clickedLinks.includes(linkId);
-                            let safeUrl = lnk.url.replace(/'/g, "\\'");
+    const clicked = window.currentUserRecord.clickedLinks || [];
+    const results = studentBranches(window.currentSections).flatMap(branchItems)
+        .filter(it => it.lnk.title.toLowerCase().includes(query) || it.branch.title.toLowerCase().includes(query));
 
-                            html += `
-                            <div class="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-2xl border border-slate-100 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition hover:shadow-md">
-                                <div>
-                                    <div class="flex items-center gap-2 mb-1">
-                                        <span class="text-xs font-black bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-400 px-2 py-1 rounded">${branch.title}</span>
-                                        <span class="text-xs font-black bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300 px-2 py-1 rounded flex items-center gap-1">${conf.icon} ${conf.title}</span>
-                                    </div>
-                                    <h4 class="font-bold text-slate-800 dark:text-white text-lg">${lnk.title}</h4>
-                                </div>
-                                <div class="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
-                                    ${isRead ? `<span class="bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400 text-xs font-black px-3 py-1.5 rounded-lg flex items-center gap-1"><i class="ph-bold ph-check"></i> مكتمل</span>` : ''}
-                                    <button onclick="trackLinkClick('${branch.id}', '${cat}', ${lIdx}, '${safeUrl}')" aria-label="مشاهدة المحتوى" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-xl font-black shadow-sm transition flex items-center gap-2 text-sm whitespace-nowrap">
-                                        مشاهدة <i class="ph-bold ph-play-circle"></i>
-                                    </button>
-                                </div>
-                            </div>`;
-                        }
-                    });
-                });
-            });
-        }
-    }));
-   if (!found) { html += `<div class="text-center p-8 opacity-60"><i class="ph-fill ph-magnifying-glass text-6xl text-slate-400 mb-3"></i><h4 class="text-lg font-bold text-slate-500">لا توجد نتائج مطابقة لبحثك في مستواك.</h4></div>`; }
-    html += `</div></div>`; container.innerHTML = html;
+    document.getElementById('student-program-view').innerHTML = results.length
+        ? `<div class="ui-lessons">${results.map(it => lessonRow(it, {
+            done: clicked.includes(it.key),
+            state: `${escapeHtml(it.branch.title)} · ${catConfig[it.cat].title}`
+        })).join('')}</div>`
+        : '<div class="ui-empty">لا توجد نتائج مطابقة في مستواك</div>';
 };
+
 window.adminAddLink = async (pIdx, yIdx, bIdx, cat, branchId) => {
     let title = document.getElementById(`title_${branchId}_${cat}`).value.trim(); 
     let url = document.getElementById(`url_${branchId}_${cat}`).value.trim();
@@ -2875,132 +3000,7 @@ window.renderProgramUI = (sections, containerId, isAdmin, pushHistory = true) =>
         }
 
     } else {
-        let clickedLinks = window.currentUserRecord ? (window.currentUserRecord.clickedLinks || []) : [];
-        let userLevel = window.currentUserRecord ? window.currentUserRecord.level : null;
-
-        if (!window.studentViewMode) window.studentViewMode = 'grid';
-
-        if (userLevel) {
-            let userYearData = null; sections.forEach(p => p.years.forEach(y => { if (y.id === userLevel) userYearData = y; }));
-            
-            if (userYearData && userYearData.branches && userYearData.branches.length > 0) {
-                
-               if (window.studentViewMode === 'grid') {
-                    html += `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 animate-[fadeInTab_0.3s_ease]">`;
-                    
-                    userYearData.branches.forEach((branch, idx) => {
-                        let color = gridColors[idx % 7];
-                        let branchLinksTotal = 0; let branchLinksClicked = 0;
-                        let cats = branch.id === 'm4_b5' ? ['past_exams', 'mock_exams'] : (branch.id.includes('_s') ? ['terms', 'exams'] : ['lessons', 'exercises']);
-                        cats.forEach(cat => {
-                            let links = branch.categories[cat] || []; branchLinksTotal += links.length;
-                            links.forEach((_, lIdx) => { if(clickedLinks.includes(`${branch.id}_${cat}_${lIdx}`)) branchLinksClicked++; });
-                        });
-                        let unitProg = branchLinksTotal === 0 ? 0 : Math.round((branchLinksClicked / branchLinksTotal) * 100);
-                        
-                        let isTerm = branch.id.endsWith('_s1') || branch.id.endsWith('_s2') || branch.id.endsWith('_s3');
-                        
-                        let overlay = isTerm ? 'bg-gradient-to-t from-slate-900/90 via-slate-900/10 to-transparent' : 'bg-gradient-to-t from-slate-900/95 via-slate-900/60 to-slate-900/30 group-hover:via-slate-900/70';
-                        let titleHtml = isTerm ? '' : `<h3 class="text-3xl md:text-4xl font-black drop-shadow-lg leading-tight text-white relative z-10 transition-transform duration-500 group-hover:scale-105 px-2">${branch.title}</h3>`;
-
-                        html += `<button onclick="window.studentActiveBranchTab='${branch.id}'; window.studentViewMode='details'; window.renderProgramUI(window.currentSections, 'student-program-view', false);" class="relative p-6 md:p-8 rounded-[2rem] shadow-xl hover:shadow-2xl transition-all duration-500 flex flex-col items-center justify-center gap-4 text-center overflow-hidden group min-h-[220px] border border-white/10">
-                            
-                            <div class="absolute inset-0 bg-cover bg-center z-0 transition-transform duration-700 group-hover:scale-110" style="background-image: url('${getBranchImage(branch.id, branch.title)}');"></div>
-
-                            <div class="absolute inset-0 ${overlay} z-0 transition-colors duration-500"></div>
-
-                            ${unitProg === 100 && branchLinksTotal > 0 ? '<div class="absolute top-4 right-4 z-20 bg-emerald-500/80 backdrop-blur-md rounded-full w-8 h-8 flex items-center justify-center shadow-lg border border-emerald-300/50"><i class="ph-bold ph-check text-white text-lg"></i></div>' : ''}
-                            
-                            ${titleHtml}
-                            
-                            <div class="w-full mt-auto pt-4 text-white relative z-10 opacity-90 group-hover:opacity-100 transition-opacity">
-                                <div class="flex justify-between text-xs font-black mb-2 px-1 text-slate-200"><span>التقدم</span><span>${unitProg}%</span></div>
-                                <div class="w-full bg-slate-900/80 rounded-full h-2.5 shadow-inner overflow-hidden border border-white/10">
-                                    <div class="bg-gradient-to-r from-blue-400 to-emerald-400 h-full rounded-full transition-all duration-1000 shadow-[0_0_10px_rgba(52,211,153,0.5)]" style="width: ${unitProg}%"></div>
-                                </div>
-                            </div>
-                        </button>`;
-
-                    });
-                    html += `</div>`;
-                } 
-                else if (window.studentViewMode === 'details') {
-                    html += `<div class="mb-6 flex justify-between items-center animate-[fadeInTab_0.3s_ease]">
-                        <button onclick="window.studentViewMode='grid'; window.renderProgramUI(window.currentSections, 'student-program-view', false);" class="px-5 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-xl flex items-center gap-2 font-black text-slate-700 dark:text-slate-300 transition-all shadow-sm"><i class="ph-bold ph-arrow-right"></i> عودة للوحدات</button>
-                    </div>`;
-
-                    userYearData.branches.forEach(branch => {
-                        if (window.studentActiveBranchTab !== branch.id) return; 
-                        
-                        let branchLinksTotal = 0; let branchLinksClicked = 0;
-                        let cats = branch.id === 'm4_b5' ? ['past_exams', 'mock_exams'] : (branch.id.includes('_s') ? ['terms', 'exams'] : ['lessons', 'exercises']);
-                        
-                        cats.forEach(cat => {
-                            let links = branch.categories[cat] || []; branchLinksTotal += links.length;
-                            links.forEach((_, lIdx) => { if(clickedLinks.includes(`${branch.id}_${cat}_${lIdx}`)) branchLinksClicked++; });
-                        });
-                        let unitProg = branchLinksTotal === 0 ? 0 : Math.round((branchLinksClicked / branchLinksTotal) * 100);
-                        let isComp = branchLinksTotal > 0 && unitProg === 100;
-                        let cardCls = isComp ? 'border-emerald-400 dark:border-emerald-600 bg-emerald-50/30 dark:bg-emerald-900/10' : 'border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-800/90';
-                        
-                        html += `
-                        <div class="student-branch-wrapper rounded-[2.5rem] shadow-lg border-2 overflow-hidden interactive-card backdrop-blur-xl ${cardCls} animate-[fadeInTab_0.3s_ease]">
-                            <div class="p-6 md:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-slate-100 dark:border-slate-700 bg-white/50 dark:bg-slate-800/50">
-                                <div class="flex items-center gap-5">
-                                    <div class="w-20 h-20 rounded-2xl bg-white dark:bg-slate-700 shadow-inner border border-slate-100 dark:border-slate-600 flex items-center justify-center text-5xl relative text-blue-600 dark:text-amber-400">
-                                        ${getBranchIcon(branch.title)}
-                                        ${isComp ? `<div class="absolute -top-3 -right-3 bg-emerald-500 text-white w-8 h-8 rounded-full flex items-center justify-center text-base font-black shadow-lg border-2 border-white dark:border-slate-800"><i class="ph-bold ph-check"></i></div>` : ''}
-                                    </div>
-                                    <div>
-                                        <h3 class="branch-title text-3xl font-black text-slate-800 dark:text-white leading-tight">${branch.title}</h3>
-                                        <p class="text-base text-slate-500 dark:text-slate-400 font-bold mt-1">تقدمك الحالي في هذا القسم</p>
-                                    </div>
-                                </div>
-                                <div class="w-full md:w-72 bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm">
-                                    <div class="flex items-center justify-between mb-2">
-                                        <span class="text-sm font-black ${isComp ? 'text-emerald-600 dark:text-emerald-400' : 'text-blue-600 dark:text-blue-400'}">إنجاز ${unitProg}%</span>
-                                    </div>
-                                    <div class="w-full bg-slate-100 dark:bg-slate-900 rounded-full h-3 overflow-hidden shadow-inner">
-                                        <div class="${isComp ? 'bg-emerald-500' : 'bg-blue-500'} h-full transition-all duration-1000" style="width: ${unitProg}%"></div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="p-6 md:p-8 bg-slate-50/80 dark:bg-slate-900/80">
-                                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">`;
-
-                        cats.forEach(cat => {
-                            let links = branch.categories[cat] || []; let conf = catConfig[cat];
-                            
-                            let linksList = links.length ? links.map((lnk, lIdx) => {
-                                let linkId = `${branch.id}_${cat}_${lIdx}`; 
-                                let isRead = clickedLinks.includes(linkId);
-
-                                let isHighlighted = window.highlightedLessonTitle && lnk.title.trim() === window.highlightedLessonTitle.trim();
-                                let btnClass = isRead ? 'border-emerald-200 dark:border-emerald-800 shadow-sm bg-emerald-50/20' : 'border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 hover:shadow-md hover:border-blue-300';
-                                
-                                if (isHighlighted) {
-                                    btnClass = ' ring-4 ring-yellow-400 bg-yellow-50 dark:bg-yellow-900/30 shadow-lg animate-pulse z-10 scale-[1.02] border-yellow-300 ';
-                                }
-
-                                let safeUrl = lnk.url.replace(/'/g, "\\'");
-                                return `<button id="lesson-btn-${branch.id}-${cat}-${lIdx}" onclick="trackLinkClick('${branch.id}', '${cat}', ${lIdx}, '${safeUrl}')" aria-label="مشاهدة المحتوى" class="w-full flex items-center justify-between gap-3 p-4 rounded-2xl border transition-all duration-200 group/link relative overflow-hidden text-right mb-3 ${btnClass}">
-                                    <div class="flex items-start sm:items-center gap-4 flex-1 w-full">
-                                        <div class="w-12 h-12 flex-shrink-0 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center text-2xl group-hover/link:bg-blue-600 group-hover/link:text-white transition-colors shadow-inner mt-1 sm:mt-0 border border-blue-100 dark:border-blue-800">
-                                            <i class="ph-bold ph-play-circle"></i>
-                                        </div>
-                                        <span class="${conf.text} font-bold text-base flex-1 leading-relaxed text-right group-hover/link:underline decoration-2 underline-offset-4 break-words" style="word-break: break-word; white-space: normal;">${lnk.title}</span>
-                                    </div>
-                                    ${isRead && !isHighlighted ? `<span class="bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400 text-xs font-black px-3 py-1.5 rounded-lg flex items-center flex-shrink-0 gap-1 ml-1 border border-emerald-200 dark:border-emerald-800"><i class="ph-bold ph-check"></i> مكتمل</span>` : ''}
-                                </button>`;
-                            }).join('') : getEmptyStateHTML(conf.title);
-                            
-                            html += `<div class="${conf.bg} ${conf.border} p-6 rounded-[2rem] border shadow-inner"><h5 class="font-black ${conf.text} text-xl mb-5 flex items-center gap-3"><div class="w-12 h-12 rounded-full bg-white/60 dark:bg-slate-900/40 flex items-center justify-center text-2xl shadow-sm">${conf.icon}</div> ${conf.title}</h5><div>${linksList}</div></div>`;
-                        });
-                        html += `</div></div></div>`; 
-                    });
-                }
-            } else { html += `<div class="text-center p-12 bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm"><i class="ph-fill ph-ghost text-6xl text-slate-300 dark:text-slate-600 mb-4"></i><h3 class="text-xl font-bold text-slate-500 dark:text-slate-400">لا يوجد محتوى متاح لمستواك حالياً</h3></div>`; }
-        }
+        html = buildStudentView(sections);
     }
     document.getElementById(containerId).innerHTML = html;
 };
