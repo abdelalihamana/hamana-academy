@@ -1,5 +1,5 @@
 /* سجل حضور البث */
-#attendance-modal { position: fixed; inset: 0; z-index: 74; display: none; align-items: center; justify-content: center; padding: 12px; background: rgba(15, 23, 42, .6); font-family: Tajawal, sans-serif; direction: rtl; }
+#attendance-modal { position: fixed; inset: 0; z-index: 74; display: none; align-items: center; justify-content: center; padding: 12px; background: rgba(15, 23, 42, .6); font-family: var(--ui-font, sans-serif); direction: rtl; }
 #attendance-modal.open { display: flex; }
 .at-card { width: 100%; max-width: 720px; height: 100%; max-height: 720px; display: flex; flex-direction: column; overflow: hidden; border-radius: 20px; background: #fff; color: #1e293b; }
 .at-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; border-bottom: 1px solid #e2e8f0; }
@@ -29,3 +29,8 @@
 .dark .at-btn { background: #334155; border-color: #475569; color: #f1f5f9; }
 .dark .at-primary { background: #059669; border-color: #059669; color: #fff; }
 .dark .at-empty, .dark .at-summary, .dark .at-info small, .dark .at-table th { color: #94a3b8; }
+
+.at-ask { margin-bottom: 12px; padding: 12px; border: 2px solid #f0b53a; border-radius: 14px; font-weight: 700; }
+.at-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.at-danger { background: #c81e1e; border-color: #c81e1e; color: #fff; }
+.dark .at-danger { background: #c81e1e; border-color: #c81e1e; }
