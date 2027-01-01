@@ -1,56 +1,23 @@
-/* ui.css — التصميم الجديد: الترحيب، الدخول، التسجيل، واجهة التلميذ */
+/* ui.css — الترحيب، الدخول، التسجيل، واجهة التلميذ */
 
 :root {
-    --ui-bg: #F6F7F9;
-    --ui-surface: #FFFFFF;
-    --ui-text: #101828;
-    --ui-muted: #5B6475;
-    --ui-placeholder: #98A2B3;
-    --ui-border: #E4E7EC;
-    --ui-track: #E4E7EC;
-    --ui-seg: #E9ECF1;
-    --ui-soft: #F2F4F7;
-    --ui-soft-text: #475467;
-    --ui-accent: #2447E5;
-    --ui-primary: #2447E5;
-    --ui-primary-hover: #1B36B5;
-    --ui-accent-soft: #EEF2FF;
-    --ui-accent-line: #C7D2FE;
-    --ui-green: #067647;
-    --ui-green-soft: #ECFDF3;
-    --ui-red: #C81E1E;
-    --ui-red-soft: #FEF3F2;
-    --ui-red-line: #F9C9C4;
-    --ui-red-text: #912018;
-    --ui-warn-soft: #FFFAEB;
+    --ui-bg: #F2F7F5; --ui-surface: #FFFFFF; --ui-text: #10243E; --ui-muted: #556579; --ui-placeholder: #8795A8;
+    --ui-border: #DDE7E3; --ui-track: #D3DCD9; --ui-seg: #DFEBE6; --ui-soft: #F2F7F5; --ui-soft-text: #455569;
+    --ui-navy: #10243E; --ui-navy-muted: #C5D1DF; --ui-gold: #F0B53A;
+    --ui-accent: #0B6B4F; --ui-primary: #0B6B4F; --ui-primary-hover: #095740; --ui-accent-soft: #E4F4EC; --ui-accent-line: #BBDFCB;
+    --ui-green: #0B6B4F; --ui-green-soft: #E4F4EC; --ui-red: #D92D20; --ui-red-soft: #FDE9E7; --ui-red-line: #F7C9C4; --ui-red-text: #8E1F17;
+    --ui-warn-soft: #FFF1D6; --ui-teal: #0E6175; --ui-teal-soft: #E1F1F6; --ui-amber: #8A5208; --ui-violet: #4A33A0; --ui-violet-soft: #EFEAFB;
 }
 
 html.dark {
-    --ui-bg: #0E1320;
-    --ui-surface: #171E2E;
-    --ui-text: #EAEEF7;
-    --ui-muted: #A6B0C5;
-    --ui-placeholder: #6B7690;
-    --ui-border: #2A3347;
-    --ui-track: #2C364B;
-    --ui-seg: #222A3D;
-    --ui-soft: #222A3B;
-    --ui-soft-text: #B8C1D4;
-    --ui-accent: #9DB0FF;
-    --ui-primary: #3B57E8;
-    --ui-primary-hover: #2F48CC;
-    --ui-accent-soft: #222C4D;
-    --ui-accent-line: #384678;
-    --ui-green: #5FD39A;
-    --ui-green-soft: #15352A;
-    --ui-red: #D92D20;
-    --ui-red-soft: #3A1C1C;
-    --ui-red-line: #6B2B27;
-    --ui-red-text: #FFC9C3;
-    --ui-warn-soft: #3A2E12;
+    --ui-bg: #0B1626; --ui-surface: #14243A; --ui-text: #EAF1F7; --ui-muted: #A9B8CB; --ui-placeholder: #71839B;
+    --ui-border: #26395A; --ui-track: #2E425F; --ui-seg: #1B2E48; --ui-soft: #1B2E48; --ui-soft-text: #BCC9DA;
+    --ui-navy: #122A48;
+    --ui-accent: #6FD3AE; --ui-primary: #128262; --ui-primary-hover: #0F6E53; --ui-accent-soft: #143A34; --ui-accent-line: #2A6152;
+    --ui-green: #6FD3AE; --ui-green-soft: #143A34; --ui-red: #E5382B; --ui-red-soft: #3A1C1C; --ui-red-line: #6B2B27; --ui-red-text: #FFC9C3;
+    --ui-warn-soft: #3A2E12; --ui-teal: #8FD6E6; --ui-teal-soft: #12333F; --ui-amber: #F7CE7C; --ui-violet: #C6B8FF; --ui-violet-soft: #272250;
 }
 
-/* خلفية هادئة بدل النقش */
 html body,
 html.dark body { background: var(--ui-bg); }
 
@@ -58,16 +25,15 @@ html.dark body { background: var(--ui-bg); }
 #auth-screen .hidden { display: none !important; }
 
 .ui-scope { color: var(--ui-text); font-family: 'Tajawal', sans-serif; }
-.ui-scope :focus-visible { outline: 3px solid var(--ui-accent); outline-offset: 2px; }
-.ui-scope h1, .ui-scope h2, .ui-scope h3, .ui-scope p { margin: 0; }
-.ui-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ui-scope :focus-visible { outline: 3px solid var(--ui-gold); outline-offset: 2px; }
+.ui-scope h1, .ui-scope h2, .ui-scope h3, .ui-scope p, .ui-scope ul, .ui-scope ol { margin: 0; }
+.ui-scope ul, .ui-scope ol { padding: 0; list-style: none; }
 
-/* ===== عناصر مشتركة ===== */
 .ui-btn {
     display: flex; align-items: center; justify-content: center; gap: 8px;
     width: 100%; min-height: 52px; padding: 0 20px; box-sizing: border-box;
     border: 1px solid transparent; border-radius: 14px;
-    font-size: 17px; font-weight: 800; text-decoration: none; cursor: pointer;
+    font-family: inherit; font-size: 17px; font-weight: 800; text-decoration: none; cursor: pointer;
     transition: background-color .15s, border-color .15s;
 }
 .ui-btn i { font-size: 20px; }
@@ -104,62 +70,65 @@ html.dark body { background: var(--ui-bg); }
 .ui-bigicon.amber { background: var(--ui-warn-soft); color: #B54708; }
 html.dark .ui-bigicon.amber { color: #FDB022; }
 
-/* ===== صفحة الترحيب ===== */
-.ui-landing {
-    position: relative; max-width: 440px; margin: 0 auto;
-    min-height: calc(100vh - 120px); min-height: calc(100dvh - 120px);
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-    text-align: center;
-}
-.ui-landing > .ui-iconbtn { position: absolute; top: 0; left: 0; }
-.ui-logo { width: 88px; height: 88px; border-radius: 22px; object-fit: cover; background: #fff; border: 1px solid var(--ui-border); }
-.ui-landing h1 { font-size: 30px; font-weight: 800; line-height: 1.3; }
-.ui-landing h1 span { display: block; font-size: 18px; font-weight: 700; color: var(--ui-muted); }
-.ui-lead { font-size: 16px; line-height: 1.7; color: var(--ui-muted); max-width: 340px; }
-.ui-actions { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+.ui-btn-gold { background-color: var(--ui-gold); color: #10243E; }
 
-.ui-features {
-    width: 100%; margin: 6px 0 0; padding: 0; list-style: none; text-align: right;
-    background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 16px;
+/* ===== الترحيب ===== */
+#landing-screen.active { animation: none; }
+.ui-welcome { position: relative; margin: -12px -12px 0; display: flex; flex-direction: column; gap: 22px; }
+@media (min-width: 768px) { .ui-welcome { margin: -24px -24px 0; } }
+.ui-w-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 20px; height: 60px; background: var(--ui-navy); color: #fff; margin-bottom: -22px; }
+.ui-w-top b { font-size: 18px; font-weight: 900; }
+.ui-w-top span { font-size: 13px; font-weight: 800; color: var(--ui-gold); }
+.ui-w-photo { display: block; width: 100%; height: auto; aspect-ratio: 39 / 32; max-height: 440px; object-fit: cover; object-position: center 10%; }
+.ui-w-intro { padding: 22px 22px 26px; display: flex; flex-direction: column; gap: 12px; background: var(--ui-navy); color: #fff; border-radius: 0 0 28px 28px; }
+.ui-w-intro h1 { font-size: 27px; font-weight: 900; line-height: 1.45; }
+.ui-w-intro p { font-size: 15px; line-height: 1.75; color: var(--ui-navy-muted); }
+.ui-w-section { padding: 0 20px; display: flex; flex-direction: column; gap: 12px; }
+.ui-w-section h2 { font-size: 20px; font-weight: 900; }
+.ui-levels { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 10px; }
+.ui-level {
+    grid-column: span 3; height: 86px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    border: 2px solid transparent; border-radius: 16px; font-family: inherit; cursor: pointer;
 }
-.ui-features li { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-bottom: 1px solid var(--ui-border); }
-.ui-features li:last-child { border-bottom: 0; }
-.ui-features i {
-    flex: none; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
-    border-radius: 12px; background: var(--ui-accent-soft); color: var(--ui-accent); font-size: 21px;
+.ui-level.high { grid-column: span 4; }
+.ui-level b { font-size: 30px; font-weight: 900; line-height: 1; }
+.ui-level span { font-size: 13px; font-weight: 800; }
+.ui-level.mid { background: var(--ui-green-soft); color: var(--ui-green); }
+.ui-level.high { background: var(--ui-teal-soft); color: var(--ui-teal); }
+@media (hover: hover) { .ui-level:hover { border-color: currentColor; } }
+.ui-w-content { margin: 0 16px; padding: 18px; background: var(--ui-surface); border-radius: 20px; }
+.ui-w-content ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.ui-w-content li { display: flex; align-items: center; gap: 10px; }
+.ui-w-content li i { flex: none; font-size: 30px; }
+.ui-w-content li strong { display: block; font-size: 17px; }
+.ui-w-content li span { display: block; font-size: 13px; color: var(--ui-muted); }
+.ui-w-content .c1 i { color: var(--ui-green); } .ui-w-content .c2 i { color: var(--ui-teal); }
+.ui-w-content .c3 i { color: var(--ui-amber); } .ui-w-content .c4 i { color: var(--ui-violet); }
+.ui-steps { display: flex; flex-direction: column; gap: 14px; counter-reset: step; }
+.ui-steps li { flex: 1; counter-increment: step; display: grid; grid-template-columns: 38px minmax(0, 1fr); column-gap: 12px; align-items: center; }
+.ui-steps li::before {
+    content: counter(step); grid-row: span 2; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center;
+    border-radius: 50%; background: var(--ui-navy); color: var(--ui-gold); font-size: 18px; font-weight: 900;
 }
-.ui-features strong { display: block; font-size: 15px; font-weight: 800; }
-.ui-features span { display: block; font-size: 13px; color: var(--ui-muted); }
-
-.ui-social { display: flex; gap: 20px; }
-.ui-social a {
-    display: flex; align-items: center; gap: 6px; min-height: 40px;
-    color: var(--ui-muted); font-size: 14px; font-weight: 700; text-decoration: none;
-}
-@media (hover: hover) { .ui-social a:hover { color: var(--ui-accent); } }
+.ui-steps strong { font-size: 16px; }
+.ui-steps span { font-size: 13px; color: var(--ui-muted); }
+.ui-social { display: flex; justify-content: center; gap: 24px; }
+.ui-social a { display: flex; align-items: center; gap: 6px; min-height: 40px; color: var(--ui-muted); font-size: 14px; font-weight: 800; text-decoration: none; }
 .ui-social i { font-size: 20px; }
 
 /* ===== الدخول والتسجيل ===== */
-.ui-auth { max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
-.ui-auth-top { display: flex; justify-content: space-between; }
-.ui-auth-head { text-align: center; margin-bottom: 18px; }
-.ui-auth-head .ui-logo { width: 64px; height: 64px; border-radius: 16px; margin: 0 auto 10px; display: block; }
-.ui-auth-head h2 { font-size: 22px; font-weight: 800; }
-.ui-auth-head p { font-size: 14px; color: var(--ui-muted); }
-
-.ui-seg {
-    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px;
-    padding: 4px; border-radius: 14px; background: var(--ui-seg);
-}
-.ui-seg button {
-    height: 42px; border: 0; border-radius: 10px; background-color: transparent;
-    color: var(--ui-soft-text); font-size: 15px; font-weight: 800; cursor: pointer;
-}
-.ui-seg button.active { background-color: var(--ui-surface); color: var(--ui-text); box-shadow: 0 1px 3px rgba(16, 24, 40, .12); }
-
-.ui-form { margin-top: 18px; display: flex; flex-direction: column; gap: 14px; }
+#auth-screen.active { animation: none; }
+.ui-auth { margin: -12px -12px 0; max-width: 560px; }
+@media (min-width: 768px) { .ui-auth { margin: -24px auto 0; } }
+.ui-auth-photo { position: relative; }
+.ui-auth-photo img { display: block; width: 100%; height: 300px; object-fit: cover; object-position: center 12%; }
+.ui-auth-back { position: absolute; top: 14px; left: 14px; border-radius: 50%; }
+.ui-auth-panel { position: relative; margin-top: -22px; padding: 22px 24px 8px; background: var(--ui-bg); border-radius: 26px 26px 0 0; }
+.ui-auth-panel h2 { font-size: 24px; font-weight: 900; }
+.is-register .ui-auth-photo img { height: 240px; }
+.ui-form { margin-top: 16px; display: flex; flex-direction: column; gap: 14px; }
 .ui-field { min-width: 0; }
-.ui-label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+.ui-label { display: block; font-size: 14px; font-weight: 800; margin-bottom: 6px; }
 .ui-input {
     width: 100%; height: 50px; box-sizing: border-box; padding: 0 14px;
     border: 1px solid var(--ui-border); border-radius: 12px;
@@ -180,7 +149,7 @@ select.ui-input { cursor: pointer; }
     display: flex; align-items: center; justify-content: center;
     border: 0; background: transparent; color: var(--ui-muted); font-size: 21px; cursor: pointer;
 }
-.ui-link { align-self: flex-start; border: 0; background: transparent; padding: 4px 0; color: var(--ui-accent); font-size: 14px; font-weight: 700; cursor: pointer; }
+.ui-link { font-family: inherit; text-decoration: underline; align-self: flex-start; border: 0; background: transparent; padding: 4px 0; color: var(--ui-accent); font-size: 14px; font-weight: 700; cursor: pointer; }
 
 /* ===== بانتظار التفعيل ونافذة نجاح التسجيل ===== */
 .ui-message { text-align: center; display: flex; flex-direction: column; gap: 12px; }
@@ -190,87 +159,56 @@ select.ui-input { cursor: pointer; }
 #pending-screen .ui-card { max-width: 420px; margin: 48px auto 0; }
 #registration-success-modal .ui-card { width: 100%; max-width: 380px; max-height: 92vh; overflow-y: auto; }
 
+.ui-input.ui-level-select { background-color: var(--ui-green-soft); border-color: var(--ui-accent-line); color: var(--ui-green); font-weight: 800; }
+
 /* ===== واجهة التلميذ ===== */
 #app-screen.active { animation: none; }
-.ui-app { max-width: 640px; margin: 0 auto; }
+.ui-app { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+.ui-unit-only { display: none !important; }
+#app-screen.ui-unit .ui-home-only { display: none !important; }
 
 .ui-return {
-    width: 100%; min-height: 44px; margin-bottom: 12px;
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-    border: 0; border-radius: 12px; background-color: #C2410C; color: #fff;
-    font-size: 15px; font-weight: 800; cursor: pointer;
+    width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px;
+    border: 0; border-radius: 12px; background-color: #C2410C; color: #fff; font-family: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
 }
 
-.ui-topbar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.ui-head {
+    margin: -12px -12px 2px; padding: 18px 20px 18px; display: flex; flex-direction: column; gap: 14px;
+    background: var(--ui-navy); color: #fff; border-radius: 0 0 24px 24px;
+}
+@media (min-width: 768px) { .ui-head { margin: 0 0 2px; border-radius: 22px; } }
+.ui-head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ui-who { flex: 1; min-width: 0; }
-.ui-who h1 { font-size: 21px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ui-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; font-size: 13px; color: var(--ui-muted); }
-.ui-rank { display: inline-flex; align-items: center; gap: 3px; }
-
-.ui-live {
-    width: 100%; display: flex; align-items: center; gap: 10px; box-sizing: border-box;
-    margin-bottom: 12px; padding: 7px 8px; text-align: right;
-    border: 1px solid var(--ui-red-line); border-radius: 14px;
-    background-color: var(--ui-red-soft); color: var(--ui-red-text);
-    font-size: 15px; font-weight: 800; cursor: pointer;
+.ui-who h1 { font-size: 22px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui-meta { font-size: 13px; font-weight: 800; color: var(--ui-gold); }
+.ui-bell, .ui-back {
+    position: relative; flex: none; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center;
+    border: 0; border-radius: 50%; background-color: #fff; color: #10243E; font-size: 23px; cursor: pointer;
 }
-.ui-live-dot { flex: none; width: 10px; height: 10px; margin-inline-start: 8px; border-radius: 50%; background: var(--ui-red); animation: ui-pulse 1.4s ease-in-out infinite; }
-.ui-live-cta { margin-inline-start: auto; padding: 7px 18px; border-radius: 10px; background: var(--ui-red); color: #fff; font-size: 14px; }
-@keyframes ui-pulse { 50% { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) { .ui-live-dot { animation: none; } }
-
-.ui-continue {
-    display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 14px 16px;
-    border-radius: 16px; background: var(--ui-primary); color: #fff;
-}
-.ui-continue-text { flex: 1; min-width: 0; }
-.ui-continue small { display: block; font-size: 13px; color: #DCE3FF; }
-.ui-continue strong { display: block; font-size: 17px; font-weight: 800; line-height: 1.45; }
-.ui-continue .ui-continue-lesson { display: block; font-size: 14px; color: #DCE3FF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ui-continue button {
-    flex: none; height: 44px; padding: 0 18px; border: 0; border-radius: 12px;
-    background-color: #fff; color: #2447E5; font-size: 15px; font-weight: 800; cursor: pointer;
+.ui-head-row .ui-bell { margin-inline-start: auto; }
+.ui-bell.has-new { background-color: var(--ui-gold); }
+.ui-bell.has-new > i { animation: ui-ring 1.2s ease-in-out 3; transform-origin: 50% 10%; }
+@keyframes ui-ring { 20% { transform: rotate(18deg); } 40% { transform: rotate(-15deg); } 60% { transform: rotate(9deg); } 80% { transform: rotate(-5deg); } }
+.ui-badge {
+    position: absolute; top: -4px; left: -4px; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box;
+    display: flex; align-items: center; justify-content: center; border-radius: 11px; border: 2px solid var(--ui-navy);
+    background: #D92D20; color: #fff; font-size: 11px; font-weight: 800; line-height: 1;
 }
 
-.ui-section-head { display: flex; align-items: center; justify-content: space-between; margin: 0 2px 8px; }
-.ui-section-head h2 { font-size: 17px; font-weight: 800; }
-.ui-section-head .ui-iconbtn { width: 40px; height: 36px; border: 0; background: transparent; color: var(--ui-muted); }
-.ui-search { margin-bottom: 10px; }
-
-.ui-list { background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 16px; overflow: hidden; }
-.ui-unit-row {
-    width: 100%; min-height: 68px; box-sizing: border-box; display: flex; align-items: center; gap: 12px;
-    padding: 10px 12px; text-align: right; cursor: pointer;
-    border: 0; border-bottom: 1px solid var(--ui-border); background-color: transparent; color: var(--ui-text);
-}
-.ui-unit-row:last-child { border-bottom: 0; }
-@media (hover: hover) { .ui-unit-row:hover { background-color: var(--ui-soft); } }
-.ui-thumb {
-    position: relative; flex: none; width: 48px; height: 48px; border-radius: 12px;
-    background-color: var(--ui-soft); background-size: cover; background-position: center;
-}
-.ui-thumb-done {
-    position: absolute; bottom: -4px; left: -4px; width: 20px; height: 20px; box-sizing: border-box;
-    display: flex; align-items: center; justify-content: center;
-    border: 2px solid var(--ui-surface); border-radius: 50%; background: #067647; color: #fff; font-size: 10px;
-}
-.ui-unit-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
-.ui-unit-name { font-size: 15px; font-weight: 700; line-height: 1.4; }
-.ui-unit-pct { flex: none; width: 40px; text-align: left; font-size: 13px; color: var(--ui-muted); }
-
-.ui-bar { display: block; height: 5px; border-radius: 5px; background: var(--ui-track); overflow: hidden; }
-.ui-bar > span { display: block; height: 100%; border-radius: 5px; background: var(--ui-accent); }
-.ui-bar.done > span { background: var(--ui-green); }
-
-.ui-empty { padding: 28px 14px; text-align: center; color: var(--ui-muted); font-weight: 700; border: 1px dashed var(--ui-border); border-radius: 14px; }
-
-/* ===== صفحة الوحدة ===== */
-.ui-unit-head { display: none; }
-#app-screen.ui-unit .ui-unit-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-#app-screen.ui-unit .ui-home-only { display: none !important; }
-.ui-unit-titles { flex: 1; min-width: 0; }
-.ui-unit-titles h1 { font-size: 18px; font-weight: 800; line-height: 1.4; }
-.ui-unit-titles div { font-size: 13px; color: var(--ui-muted); }
+#app-screen.ui-unit .ui-back { display: flex !important; }
+#app-screen.ui-unit .ui-unit-id { display: flex !important; align-items: center; gap: 14px; }
+#app-screen.ui-unit #ui-unit-spectrum { display: block !important; }
+#app-screen.ui-unit .ui-unit-foot { display: flex !important; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.ui-unit-id h2 { font-size: 24px; font-weight: 900; line-height: 1.4; }
+.ui-unit-id .ui-thumb { width: 64px; height: 64px; }
+#ui-unit-count { font-size: 14px; font-weight: 700; color: var(--ui-navy-muted); }
+#ui-unit-spectrum .ui-spectrum { height: 16px; border-radius: 16px; }
+.ui-head .ui-spectrum > i { background: rgba(255, 255, 255, .2); }
+.ui-head .ui-pomo { background: #fff; border-color: #fff; color: #10243E; }
+.ui-head .ui-pomo button { color: #455569; }
+.ui-head .ui-pomo .ui-pomo-play { background-color: #E4F4EC; color: #0B6B4F; }
+.ui-head .ui-pomo .ui-pomo-play.running { background-color: #F0B53A; color: #10243E; }
+.ui-head .ui-pomo-time small { color: #556579; }
 
 .ui-pomo {
     flex: none; display: flex; align-items: center; gap: 2px; padding: 3px;
@@ -286,49 +224,90 @@ select.ui-input { cursor: pointer; }
 .ui-pomo-time b { font-size: 14px; font-variant-numeric: tabular-nums; }
 .ui-pomo-time small { font-size: 9px; color: var(--ui-muted); white-space: nowrap; }
 
-.ui-tabs { margin: 14px 0 12px; }
-.ui-lessons { display: flex; flex-direction: column; gap: 10px; }
+
+.ui-live {
+    width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 8px; text-align: right;
+    border: 1px solid var(--ui-red-line); border-radius: 16px; background-color: var(--ui-red-soft); color: var(--ui-red-text);
+    font-family: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
+}
+.ui-live-dot { flex: none; width: 10px; height: 10px; margin-inline-start: 8px; border-radius: 50%; background: var(--ui-red); animation: ui-pulse 1.4s ease-in-out infinite; }
+.ui-live-cta { margin-inline-start: auto; padding: 8px 20px; border-radius: 12px; background: var(--ui-red); color: #fff; font-size: 14px; }
+@keyframes ui-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .ui-live-dot, .ui-bell.has-new > i { animation: none; } }
+
+.ui-search { position: relative; }
+.ui-search > i { position: absolute; right: 14px; top: 15px; font-size: 20px; color: var(--ui-muted); pointer-events: none; }
+.ui-search .ui-input { padding-right: 44px; border-radius: 16px; }
+input[type="search"].ui-input { -webkit-appearance: none; appearance: none; }
+
+#student-program-view { display: flex; flex-direction: column; gap: 10px; }
+.ui-seg {
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; border-radius: 16px; background: var(--ui-seg);
+}
+.ui-seg button {
+    height: 44px; border: 0; border-radius: 12px; background-color: transparent; color: var(--ui-text);
+    font-family: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
+}
+.ui-seg button.active { background-color: var(--ui-surface); box-shadow: 0 1px 3px rgba(16, 36, 62, .14); }
+
+.ui-grid { display: flex; flex-direction: column; gap: 10px; }
+.ui-unit-card {
+    box-sizing: border-box; width: 100%; padding: 12px; border: 2px solid var(--ui-surface); border-radius: 18px;
+    background: var(--ui-surface); color: var(--ui-text); font-family: inherit;
+}
+.ui-unit-card.is-current { display: flex; flex-direction: column; gap: 10px; border-color: var(--ui-gold); }
+.ui-unit-open { display: flex; align-items: center; gap: 12px; text-align: right; cursor: pointer; }
+.is-current > .ui-unit-open { width: 100%; padding: 0; border: 0; background: transparent; color: var(--ui-text); font-family: inherit; }
+@media (hover: hover) { button.ui-unit-card:hover { border-color: var(--ui-accent); } }
+.ui-thumb { flex: none; width: 56px; height: 56px; border-radius: 14px; background-color: var(--ui-soft); background-size: cover; background-position: center; }
+.ui-unit-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.ui-unit-name { font-size: 16px; font-weight: 800; line-height: 1.4; }
+.ui-unit-count { font-size: 12px; color: var(--ui-muted); }
+.ui-spectrum { display: flex; gap: 2px; height: 9px; border-radius: 9px; overflow: hidden; }
+.ui-spectrum > i { flex: 1; background: var(--ui-track); }
+.ui-continue-btn {
+    min-height: 46px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 12px;
+    border: 0; border-radius: 12px; background: var(--ui-gold); color: #10243E; font-family: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
+}
+
+.ui-term { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; background: var(--ui-surface); border-radius: 18px; }
+.ui-term h3 { font-size: 17px; font-weight: 900; }
+.ui-term > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ui-term button { min-height: 50px; border: 0; border-radius: 12px; font-family: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+.ui-term-terms, .ui-term-past_exams { background: var(--ui-warn-soft); color: var(--ui-amber); }
+.ui-term-exams, .ui-term-mock_exams { background: var(--ui-violet-soft); color: var(--ui-violet); }
+
+.ui-empty { padding: 28px 14px; text-align: center; color: var(--ui-muted); font-weight: 700; border: 1px dashed var(--ui-border); border-radius: 14px; }
+
+.ui-tabs { margin: 2px 0; }
+.ui-lessons { display: flex; flex-direction: column; gap: 8px; }
 .ui-lesson {
-    width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 14px;
-    text-align: right; cursor: pointer;
-    border: 1px solid var(--ui-border); border-radius: 14px; background-color: var(--ui-surface); color: var(--ui-text);
+    width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 12px; text-align: right; cursor: pointer;
+    border: 2px solid var(--ui-surface); border-radius: 16px; background-color: var(--ui-surface); color: var(--ui-text); font-family: inherit;
 }
 @media (hover: hover) { .ui-lesson:hover { border-color: var(--ui-accent); } }
-.ui-lesson.is-next { padding: 13px; border: 2px solid var(--ui-accent); }
-.ui-lesson.is-highlight { padding: 13px; border: 2px solid #F79009; background-color: var(--ui-warn-soft); }
-.ui-lesson-ico {
-    flex: none; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
-    border-radius: 50%; background: var(--ui-soft); color: var(--ui-soft-text); font-size: 16px;
-}
-.ui-lesson.is-done .ui-lesson-ico { background: var(--ui-green-soft); color: var(--ui-green); }
-.ui-lesson.is-next .ui-lesson-ico { background: var(--ui-primary); color: #fff; }
+.ui-lesson.is-next { border-color: var(--ui-gold); }
+.ui-lesson.is-highlight { border-color: var(--ui-gold); background-color: var(--ui-warn-soft); }
+.ui-lesson-ico { flex: none; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--ui-soft); color: var(--ui-soft-text); font-size: 18px; }
+.ui-lesson.is-done .ui-lesson-ico { background: var(--ui-primary); color: #fff; }
+.ui-lesson.is-next .ui-lesson-ico { background: var(--ui-gold); color: #10243E; }
 .ui-lesson-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.ui-lesson-title { font-size: 15px; font-weight: 700; line-height: 1.55; overflow-wrap: anywhere; }
-.ui-lesson-state { font-size: 13px; color: var(--ui-muted); }
-.ui-lesson.is-done .ui-lesson-state { color: var(--ui-green); }
-.ui-lesson.is-next .ui-lesson-state { color: var(--ui-accent); font-weight: 700; }
-.ui-lesson-kind { font-size: 12px; color: var(--ui-muted); }
+.ui-lesson-title { font-size: 16px; font-weight: 800; line-height: 1.5; overflow-wrap: anywhere; }
+.ui-lesson-state { font-size: 12px; color: var(--ui-muted); }
+.ui-col-title { display: none; }
 
-.ui-ask {
-    width: 100%; min-height: 48px; margin-top: 16px; display: flex; align-items: center; justify-content: center; gap: 8px;
-    border: 1px solid var(--ui-accent-line); border-radius: 12px; background-color: var(--ui-accent-soft); color: var(--ui-accent);
-    font-size: 15px; font-weight: 800; cursor: pointer;
-}
-
-/* ===== شريط التنقل السفلي ===== */
+/* ===== التنقل: شريط سفلي في الهاتف ===== */
 .ui-nav {
     position: fixed; right: 0; left: 0; bottom: 0; z-index: 45; display: flex; justify-content: center;
-    padding: 5px 8px calc(7px + env(safe-area-inset-bottom));
-    background: var(--ui-surface); border-top: 1px solid var(--ui-border);
+    padding: 4px 6px calc(8px + env(safe-area-inset-bottom)); background: var(--ui-surface); border-top: 1px solid var(--ui-border);
 }
 .ui-nav button {
-    position: relative; flex: 1; max-width: 160px; min-height: 50px;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-    border: 0; background-color: transparent; color: var(--ui-muted); font-size: 12px; font-weight: 700; cursor: pointer;
+    flex: 1; max-width: 160px; min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    border: 0; background-color: transparent; color: var(--ui-muted); font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
 }
-.ui-nav button i { font-size: 23px; }
-.ui-nav button.active { color: var(--ui-accent); font-weight: 800; }
-.ui-nav .ui-badge { top: 1px; left: calc(50% - 24px); }
+.ui-nav button i { font-size: 24px; }
+.ui-nav button.active { color: var(--ui-accent); }
+.ui-nav-brand { display: none; }
 
 /* ===== اللوحات المنبثقة (الإشعارات، الترتيب) ===== */
 .ui-sheet {
@@ -350,123 +329,98 @@ select.ui-input { cursor: pointer; }
     .ui-sheet { align-items: center; }
     .ui-sheet-panel { border-radius: 20px; }
 }
-
-/* تنبيه برسالة جديدة داخل صفحة الوحدة */
-#app-screen:has(#student-chat-badge:not(.hidden)) .ui-ask::after {
-    content: 'رسالة جديدة'; padding: 2px 8px; border-radius: 8px; background: #C81E1E; color: #fff; font-size: 11px;
-}
-
-#app-screen .ui-search input::-webkit-search-cancel-button { cursor: pointer; }
-
-input[type="search"].ui-input { -webkit-appearance: none; appearance: none; }
+.ui-sheet-panel { background: var(--ui-surface); }
+#ui-notif-sheet .ui-lesson { background: var(--ui-soft); border-color: var(--ui-soft); }
+#ui-notif-sheet .ui-lesson.is-next { border-color: var(--ui-gold); }
+#ui-notif-sheet .ui-lesson .ui-lesson-ico { background: var(--ui-surface); }
+#ui-notif-sheet .ui-lesson.is-next .ui-lesson-ico { background: var(--ui-gold); }
+.ui-mine { margin-bottom: 10px !important; font-size: 15px; font-weight: 800; }
+.ui-rank { display: inline-flex; align-items: center; gap: 3px; margin-inline-start: 8px; color: var(--ui-muted); }
 
 /* =================================================================
-   تخطيط الحاسوب (1024px فأكثر). ما فوق هذا السطر هو شكل الهاتف.
+   الحاسوب (1024px فأكثر). ما فوق هذا السطر هو شكل الهاتف.
    ================================================================= */
-.ui-nav-brand, .ui-nav-theme, .ui-col-title { display: none; }
-
 @media (min-width: 1024px) {
-    /* ---- الترحيب: عمودان ---- */
-    .ui-landing {
-        max-width: 1040px; min-height: calc(100vh - 160px);
-        display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 64px; row-gap: 16px;
-        align-content: center; justify-items: start; text-align: right;
-    }
-    .ui-landing > .ui-logo, .ui-landing > h1, .ui-landing > .ui-lead, .ui-landing > .ui-actions, .ui-landing > .ui-social { grid-column: 1; }
-    .ui-landing > .ui-logo { width: 104px; height: 104px; }
-    .ui-landing h1 { font-size: 46px; }
-    .ui-landing h1 span { font-size: 26px; }
-    .ui-lead { font-size: 19px; max-width: 440px; }
-    .ui-actions { flex-direction: row; max-width: 440px; }
-    .ui-features {
-        grid-column: 2; grid-row: 1 / span 5; align-self: center; margin: 0;
-        display: flex; flex-direction: column; gap: 14px; background: transparent; border: 0;
-    }
-    .ui-features li, .ui-features li:last-child {
-        gap: 18px; padding: 22px; background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 18px;
-    }
-    .ui-features i { width: 56px; height: 56px; border-radius: 16px; font-size: 28px; }
-    .ui-features strong { font-size: 19px; }
-    .ui-features span { font-size: 15px; }
+    /* ---- الترحيب ---- */
+    .ui-welcome { gap: 30px; padding-bottom: 8px; }
+    .ui-w-top { height: 72px; padding: 0 48px; margin-bottom: -30px; justify-content: flex-start; }
+    .ui-w-top b { font-size: 22px; } .ui-w-top span { font-size: 22px; color: #fff; font-weight: 900; }
+    .ui-w-hero { display: flex; flex-direction: row-reverse; align-items: center; gap: 56px; padding: 16px 48px 44px; background: var(--ui-navy); color: #fff; border-radius: 0 0 40px 40px; }
+    .ui-w-photo { flex: none; width: 440px; max-width: 42%; aspect-ratio: 1; border-radius: 28px; }
+    .ui-w-intro { flex: 1; padding: 0; gap: 20px; align-items: flex-start; background: transparent; }
+    .ui-w-intro h1 { font-size: 46px; }
+    .ui-w-intro p { font-size: 19px; }
+    .ui-w-intro .ui-btn { width: 260px; }
+    .ui-w-section { padding: 0 48px; }
+    .ui-w-section h2 { font-size: 24px; }
+    .ui-levels { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 14px; }
+    .ui-level, .ui-level.high { grid-column: span 1; }
+    .ui-w-content { margin: 0 48px; padding: 22px 26px; }
+    .ui-w-content h2 { display: none; }
+    .ui-w-content ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .ui-steps { flex-direction: row; }
+    .ui-w-top + .ui-w-hero ~ .ui-social { position: absolute; top: 16px; left: 48px; }
+    .ui-w-top + .ui-w-hero ~ .ui-social a { color: var(--ui-navy-muted); }
 
-    /* ---- الدخول والتسجيل: لوحة تعريف بجانب النموذج ---- */
-    #auth-screen .ui-auth { max-width: 920px; min-height: calc(100vh - 140px); justify-content: center; }
-    #auth-screen .ui-card {
-        display: grid; grid-template-columns: 340px minmax(0, 1fr); grid-template-rows: auto 1fr;
-        min-height: 520px; padding: 0; overflow: hidden;
+    /* ---- الدخول والتسجيل: النموذج يمين الصورة ---- */
+    .ui-auth {
+        max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 560px; min-height: calc(100vh - 150px);
+        overflow: hidden; background: var(--ui-surface); border-radius: 28px; box-shadow: 0 12px 40px rgba(16, 36, 62, .12);
     }
-    #auth-screen .ui-auth-head {
-        grid-column: 1; grid-row: 1 / span 2; margin: 0; padding: 32px;
-        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-        background: var(--ui-primary); color: #fff;
-    }
-    #auth-screen .ui-auth-head .ui-logo { width: 112px; height: 112px; border-radius: 26px; }
-    #auth-screen .ui-auth-head h2 { font-size: 28px; }
-    #auth-screen .ui-auth-head p { color: #DCE3FF; font-size: 15px; }
-    #auth-screen .ui-seg { grid-column: 2; grid-row: 1; margin: 32px 40px 0; }
-    #auth-screen form.ui-form { grid-column: 2; grid-row: 2; align-content: start; margin: 0; padding: 20px 40px 32px; }
+    .ui-auth-photo { grid-column: 2; grid-row: 1; }
+    .ui-auth-photo img, .is-register .ui-auth-photo img { position: absolute; inset: 0; height: 100%; object-position: 40% 0; }
+    .ui-auth-panel { grid-column: 1; grid-row: 1; align-self: center; margin: 0; padding: 40px 64px; background: transparent; }
+    .ui-auth-back { display: flex; }
+    .ui-auth .ui-input { background-color: var(--ui-bg); }
+    .ui-auth .ui-input.ui-level-select { background-color: var(--ui-green-soft); }
     #register-parent-phone-container { flex-direction: row; align-items: flex-start; }
     #register-parent-phone-container > * { flex: 1; }
 
-    /* ---- واجهة التلميذ: قائمة جانبية + محتوى + عمود جانبي ---- */
-    #app-screen.active {
-        display: grid; grid-template-columns: 220px minmax(0, 1fr) 300px; grid-template-rows: auto auto 1fr;
-        column-gap: 24px; row-gap: 16px; align-items: start;
+    /* ---- التلميذ: قائمة جانبية ومحتوى ---- */
+    #app-screen.active { display: grid; grid-template-columns: 220px minmax(0, 1fr); column-gap: 28px; align-items: start; }
+    #app-screen .ui-nav {
+        grid-column: 1; grid-row: 1; position: sticky; top: 24px; z-index: 1; flex-direction: column; justify-content: flex-start; gap: 8px;
+        min-height: calc(100vh - 72px); box-sizing: border-box; padding: 22px 14px; background: var(--ui-navy); border: 0; border-radius: 22px;
     }
-    #app-screen .ui-app { grid-column: 2; grid-row: 1 / span 3; width: 100%; max-width: none; margin: 0; }
-
-    #app-screen .ui-nav, #app-screen.ui-unit .ui-nav {
-        display: flex !important; grid-column: 1; grid-row: 1 / span 3;
-        position: sticky; top: 24px; flex-direction: column; justify-content: flex-start; gap: 4px; z-index: 1;
-        min-height: calc(100vh - 72px); box-sizing: border-box; padding: 16px 12px;
-        border: 1px solid var(--ui-border); border-radius: 18px;
-    }
-    .ui-nav-brand { display: flex; align-items: center; gap: 10px; padding: 0 4px 14px; margin-bottom: 8px; border-bottom: 1px solid var(--ui-border); font-weight: 800; font-size: 16px; }
+    .ui-nav-brand { display: flex; align-items: center; gap: 10px; padding: 0 6px 16px; color: #fff; font-size: 17px; font-weight: 900; }
     .ui-nav-brand img { border-radius: 12px; background: #fff; }
     #app-screen .ui-nav button {
-        flex: none; max-width: none; min-height: 48px; flex-direction: row; justify-content: flex-start; gap: 12px;
-        padding: 0 12px; border-radius: 12px; font-size: 15px;
+        flex: none; max-width: none; min-height: 52px; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 16px;
+        border-radius: 14px; color: #fff; font-size: 16px;
     }
-    #app-screen .ui-nav button.active { background-color: var(--ui-accent-soft); }
-    #app-screen .ui-nav .ui-badge { position: static; margin-inline-start: auto; }
-    #app-screen .ui-nav .ui-nav-theme { display: flex; margin-top: auto; }
-    #app-screen .ui-nav .ui-nav-rank { display: none; }
-    #app-screen #student-notif-btn { display: none; }
+    #app-screen .ui-nav button.active { background-color: #fff; color: #10243E; }
 
-    /* الجديد والترتيب ظاهران دائماً في العمود الجانبي */
-    #app-screen #ui-notif-sheet.ui-sheet, #app-screen #ui-rank-sheet.ui-sheet {
-        display: block !important; position: static; grid-column: 3; background: transparent; z-index: auto;
+    #app-screen .ui-app {
+        grid-column: 2; grid-row: 1; width: 100%; max-width: none; margin: 0;
+        display: grid; grid-template-columns: minmax(0, 1fr) 360px; column-gap: 16px; row-gap: 14px; align-content: start; align-items: center;
     }
-    #app-screen #ui-notif-sheet { grid-row: 1; }
-    #app-screen #ui-rank-sheet { grid-row: 2; }
-    #app-screen .ui-sheet-panel { max-width: none; max-height: 340px; padding: 14px; border: 1px solid var(--ui-border); border-radius: 18px; }
-    #app-screen .ui-sheet-head button[aria-label="إغلاق"] { display: none; }
-    #app-screen.ui-unit #ui-notif-sheet.ui-sheet, #app-screen.ui-unit #ui-rank-sheet.ui-sheet { display: none !important; }
+    #app-screen .ui-app > * { grid-column: 1 / -1; }
+    .ui-return { grid-row: 1; }
+    #app-screen .ui-head { grid-row: 2; margin: 0; }
+    #app-screen:not(.ui-unit) .ui-head { grid-column: 1; padding: 4px 0; background: transparent; color: var(--ui-text); }
+    #app-screen:not(.ui-unit) .ui-who h1 { font-size: 28px; }
+    #app-screen:not(.ui-unit) .ui-meta { font-size: 15px; color: var(--ui-muted); }
+    #app-screen:not(.ui-unit) .ui-bell { box-shadow: 0 2px 10px rgba(16, 36, 62, .14); }
+    #app-screen:not(.ui-unit) .ui-badge { border-color: var(--ui-bg); }
+    #app-screen #ui-search-wrap { grid-column: 2; grid-row: 2; }
+    #student-live-banner { grid-row: 3; }
+    #student-program-view { grid-row: 4; gap: 16px; }
+    .ui-home-tabs { width: 440px; }
+    #app-screen .ui-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+    #app-screen .ui-grid.hidden { display: none !important; }
+    .ui-unit-card { padding: 16px; }
 
-    /* الرئيسية: بحث ظاهر ووحدات في عمودين، والصورة صغيرة بجانب الاسم */
-    .ui-who h1 { font-size: 26px; }
-    .ui-meta { font-size: 14px; }
-    .ui-section-head .ui-iconbtn { display: none; }
-    #app-screen:not(.ui-unit) #ui-search-wrap.ui-search { display: block !important; }
-    .ui-continue { padding: 20px 24px; }
-    #app-screen .ui-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; background: transparent; border: 0; border-radius: 0; overflow: visible; }
-    #app-screen .ui-list .ui-unit-row { min-height: 88px; padding: 14px; background-color: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 16px; }
-    #app-screen .ui-list .ui-thumb { width: 56px; height: 56px; }
-
-    /* صفحة الوحدة: الدروس والتمارين جنباً إلى جنب */
-    #app-screen.ui-unit .ui-app { grid-column: 2 / span 2; }
-    .ui-unit-titles h1 { font-size: 26px; }
+    #app-screen.ui-unit .ui-head { padding: 20px 24px; }
+    .ui-unit-id h2 { font-size: 28px; }
     .ui-pomo button { width: 42px; height: 42px; }
     .ui-pomo-time b { font-size: 18px; }
     .ui-pomo-time small { font-size: 11px; }
     #student-program-view .ui-tabs { display: none; }
-    .ui-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; margin-top: 18px; }
+    .ui-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
     #app-screen .ui-panels .ui-lessons { display: flex !important; }
-    .ui-col-title { display: block; font-size: 17px; font-weight: 800; }
-    .ui-ask { max-width: 320px; margin-inline: auto; }
+    .ui-col-title { display: block; font-size: 20px; font-weight: 900; }
 }
 
 @media (hover: hover) and (min-width: 1024px) {
-    #app-screen .ui-nav button:hover { background-color: var(--ui-soft); }
-    #app-screen .ui-list .ui-unit-row:hover { border-color: var(--ui-accent); }
+    #app-screen .ui-nav button:not(.active):hover { background-color: rgba(255, 255, 255, .12); }
 }
