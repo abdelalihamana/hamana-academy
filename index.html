@@ -34,7 +34,7 @@
     <link href="./ui.css" rel="stylesheet">
 
     <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Phosphor Icons -->
     <script src="https://unpkg.com/@phosphor-icons/web" defer></script>
     <script defer src="/_vercel/insights/script.js"></script>
@@ -134,31 +134,24 @@
 
     <!-- نافذة الإعدادات -->
     <div id="settings-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-[70] backdrop-blur-md p-4 transition-opacity duration-300">
-        <div class="bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] max-w-md w-full shadow-2xl border border-white/50 dark:border-slate-700 transform transition-transform duration-300 scale-95" id="settings-content">
-            <div class="flex justify-between items-center mb-6 border-b border-slate-100 dark:border-slate-700 pb-4">
-                <h3 class="text-2xl font-black text-slate-800 dark:text-white flex items-center gap-3"><i class="ph-fill ph-gear-six text-blue-500"></i> الإعدادات</h3>
-                <button onclick="closeSettings()" aria-label="إغلاق الإعدادات" class="text-slate-400 hover:text-red-500 font-bold text-3xl transition hover:rotate-90"><i class="ph-bold ph-x"></i></button>
+        <div id="settings-content" class="ui-scope ui-settings transform transition-transform duration-300 scale-95" role="dialog" aria-label="حسابي">
+            <div class="ui-settings-head">
+                <div>
+                    <h3>حسابي</h3>
+                    <input type="text" id="settings-username" aria-label="اسم المستخدم" autocomplete="username" disabled class="ui-settings-name">
+                </div>
+                <button type="button" onclick="closeSettings()" aria-label="إغلاق الإعدادات" class="ui-x"><i class="ph-bold ph-x"></i></button>
             </div>
-            
-            <div class="space-y-5 max-h-[65vh] overflow-y-auto pr-2">
-               <div>
-                    <label class="block text-sm font-bold text-slate-600 dark:text-slate-400 mb-2 flex items-center gap-2"><i class="ph-fill ph-user"></i> اسم المستخدم</label>
-                    <input type="text" id="settings-username" aria-label="اسم المستخدم" autocomplete="username" disabled class="w-full px-5 py-3.5 rounded-xl border-2 border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-400 dark:text-slate-500 font-black outline-none cursor-not-allowed shadow-inner text-lg">
+            <div id="settings-phone-container">
+                <label class="ui-label" for="settings-new-phone">هاتف ولي الأمر</label>
+                <div class="ui-settings-row">
+                    <input type="tel" id="settings-new-phone" autocomplete="tel" maxlength="10" oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="ui-input" dir="ltr" placeholder="05XXXXXXXX">
+                    <button type="button" onclick="saveSettingsData()" aria-label="حفظ التغييرات">حفظ</button>
                 </div>
-
-                <div id="settings-phone-container">
-                    <label class="block text-sm font-bold text-slate-600 dark:text-slate-400 mb-2 flex items-center gap-2"><i class="ph-fill ph-device-mobile"></i> هاتف ولي الأمر</label>
-                    <input type="tel" id="settings-new-phone" aria-label="رقم الهاتف" autocomplete="tel" maxlength="10" oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="w-full px-5 py-3.5 rounded-xl border-2 border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 focus:border-blue-500 outline-none font-black transition shadow-sm text-left tracking-[0.2em] text-lg text-slate-800 dark:text-white" dir="auto" placeholder="05/06/07...">
-                </div>
-                <button type="button" id="student-dark-btn" onclick="toggleDarkMode()" class="w-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-black py-4 rounded-xl transition border border-slate-200 dark:border-slate-600 text-xl flex items-center justify-center gap-2"><i class="ph-bold ph-moon"></i> الوضع الليلي</button>
-                <!-- زر تفعيل الإشعارات الجديد -->
-                <button id="enable-notif-btn" onclick="enableNotifications()" class="w-full bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 font-black py-4 rounded-xl transition border border-amber-200 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/50 shadow-sm text-xl flex items-center justify-center gap-2 mt-4">
-                    <i class="ph-bold ph-bell-ringing"></i> تفعيل إشعارات الهاتف
-                </button>
-                <button onclick="saveSettingsData()" aria-label="حفظ التغييرات" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-black py-4 rounded-xl transition btn-modern mt-2 shadow-lg shadow-blue-500/30 text-xl flex items-center justify-center gap-2"><i class="ph-bold ph-floppy-disk"></i> حفظ التغييرات</button>
-                                <!-- زر تسجيل الخروج (مدمج في الإعدادات) -->
-                <button id="student-logout-btn" onclick="logout()" aria-label="تسجيل الخروج" class="w-full bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 font-black py-4 rounded-xl transition border border-red-200 dark:border-red-800 hover:bg-red-100 dark:hover:bg-red-900/50 shadow-sm text-xl flex items-center justify-center gap-2 mt-4"><i class="ph-bold ph-sign-out"></i> تسجيل الخروج</button>
-
+            </div>
+            <div class="ui-settings-actions">
+                <button type="button" id="enable-notif-btn" onclick="enableNotifications()" class="ui-set-btn"><i class="ph-bold ph-bell-ringing"></i> إشعارات الهاتف</button>
+                <button type="button" id="student-logout-btn" onclick="logout()" aria-label="تسجيل الخروج" class="ui-set-btn danger"><i class="ph-bold ph-sign-out"></i> تسجيل الخروج</button>
             </div>
         </div>
     </div>
@@ -384,112 +377,82 @@
         <!-- شاشة الأستاذ (Admin Panel) -->
         <!-- ===================================== -->
         <div id="admin-screen" class="screen">
-            <!-- Header -->
-            <header class="flex flex-col md:flex-row justify-between items-center bg-white/95 dark:bg-slate-800/95 backdrop-blur-xl p-5 md:p-6 rounded-[2.5rem] shadow-lg border border-white/50 dark:border-slate-700 mb-6 gap-5 sticky top-4 z-40 transition-all duration-300">
-                <div class="flex items-center gap-4 w-full md:w-auto">
-                    <div class="w-16 h-16 rounded-2xl shadow-lg overflow-hidden bg-white p-1 border border-slate-100 dark:border-slate-700"><img src="icon.png" alt="شعار المنصة" width="64" height="64" class="w-full h-full object-cover rounded-xl"></div>
-                    <div>
-                        <h1 class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-400 dark:to-indigo-400 leading-tight">أكاديمية حمانة</h1>
-                        <div class="flex items-center gap-2 mt-1">
-                            <span class="text-sm font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 px-3 py-1 rounded-lg shadow-sm flex items-center gap-1"><i class="ph-fill ph-chalkboard-teacher"></i> لوحة الأستاذ</span>
+            <nav class="ui-scope ui-nav" aria-label="أقسام الأستاذ">
+                <div class="ui-nav-brand"><img src="icon.png" alt="" width="44" height="44"><span>أكاديمية حمانة</span></div>
+                <button type="button" id="ui-tab-dashboard" class="active" onclick="returnToAdminDashboard()"><i class="ph-bold ph-house"></i> الرئيسية</button>
+                <button type="button" id="ui-tab-accounts" onclick="openAdminSection('accounts')"><i class="ph-bold ph-users"></i> التلاميذ</button>
+                <button type="button" id="ui-tab-content" onclick="openAdminSection('content')"><i class="ph-bold ph-books"></i> المحتوى</button>
+                <button type="button" class="ui-nav-out" onclick="logout()"><i class="ph-bold ph-sign-out"></i> خروج</button>
+            </nav>
+
+            <div class="ui-scope ui-app">
+                <header class="ui-head">
+                    <div class="ui-head-row">
+                        <div class="ui-who">
+                            <h1>أهلا أستاذ</h1>
+                            <div class="ui-meta">لوحة التحكم</div>
+                        </div>
+                        <div class="ui-head-actions">
+                            <button type="button" onclick="toggleDarkMode()" aria-label="تبديل الوضع الليلي" class="ui-theme"><i class="ph-bold ph-moon"></i><i class="ph-bold ph-sun"></i></button>
+                            <button type="button" id="admin-notif-btn" onclick="openSheet('ui-admin-sheet')" aria-label="الإشعارات" class="ui-bell">
+                                <i class="ph-bold ph-bell"></i>
+                                <span id="admin-global-badge" class="ui-badge hidden">0</span>
+                            </button>
                         </div>
                     </div>
-                </div>
-                <div class="flex items-center gap-3 w-full md:w-auto justify-end flex-wrap relative">
-                    
-                    <!-- إحصائيات الإدارة العائمة -->
-                    <div class="relative group z-50">
-                        <button onclick="loadAdminStats()" class="icon-btn w-12 h-12 bg-slate-100 dark:bg-slate-700 text-blue-600 dark:text-blue-400 text-2xl shadow-sm border border-slate-200 dark:border-slate-600" aria-label="إحصائيات التلاميذ" title="إحصائيات التلاميذ">
-                            <i class="ph-fill ph-chart-bar"></i>
-                        </button>
-                        <div class="absolute top-full left-0 mt-3 w-[280px] md:w-[300px] bg-white dark:bg-slate-800 rounded-[2rem] shadow-2xl border border-slate-100 dark:border-slate-700 p-5 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 transform group-hover:translate-y-0 translate-y-3 cursor-default z-[70]">
-                            <h4 class="font-black text-slate-800 dark:text-white border-b border-slate-100 dark:border-slate-700 pb-3 mb-4 flex items-center justify-between">
-                                <span class="flex items-center gap-2"><i class="ph-fill ph-users"></i> إحصائيات المنصة</span>
-                                <span id="hover-total-students" class="bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-400 px-3 py-1 rounded-lg text-sm shadow-inner font-black">0</span>
-                            </h4>
-                            <div id="header-stats-container" class="grid grid-cols-2 gap-3 max-h-[300px] overflow-y-auto pr-1">
-                                <div class="col-span-2 text-center text-sm font-bold text-slate-500 py-2">اضغط على الأيقونة لتحديث الإحصائيات</div>
+                </header>
+
+                <div id="admin-dashboard-grid" class="ui-admin-home">
+                    <section class="ui-card ui-panel" id="ui-live-card">
+                        <div class="ui-panel-head">
+                            <h2>البث المباشر</h2>
+                            <p id="admin-live-status-text">لا يوجد بث حالياً</p>
+                        </div>
+                        <label class="ui-label" for="admin-live-level">المستوى</label>
+                        <select id="admin-live-level" class="ui-input">
+                                <option value="all">جميع المستويات</option>
+                                <option value="m_y1">الأولى متوسط</option>
+                                <option value="m_y2">الثانية متوسط</option>
+                                <option value="m_y3">الثالثة متوسط</option>
+                                <option value="m_y4">الرابعة متوسط</option>
+                                <option value="h_y1">أولى ثانوي</option>
+                                <option value="h_y2">الثانية ثانوي</option>
+                                <option value="h_y3">الثالثة ثانوي</option>
+                        </select>
+                        <label class="ui-label" for="admin-live-url">رابط البث</label>
+                        <input type="text" id="admin-live-url" class="ui-input ui-ltr" dir="ltr" placeholder="رابط YouTube أو Zoom">
+                        <div class="ui-start-row">
+                            <button type="button" onclick="startLiveStream()" class="ui-btn ui-btn-live"><i class="ph-fill ph-play"></i> إطلاق البث</button>
+                            <button type="button" onclick="stopLiveStream()" class="ui-btn ui-btn-secondary"><i class="ph-fill ph-stop"></i> إنهاء</button>
+                        </div>
+                        <div class="ui-two">
+                            <button type="button" onclick="openLiveRoom()" class="ui-btn ui-btn-secondary"><i class="ph-bold ph-chats-circle"></i> دردشة البث</button>
+                            <button type="button" onclick="openAttendanceLog()" class="ui-btn ui-btn-secondary"><i class="ph-bold ph-list-checks"></i> سجل الحضور</button>
+                        </div>
+                    </section>
+
+                    <div class="ui-col">
+                        <section id="ui-requests-card" class="ui-card ui-panel hidden">
+                            <div class="ui-panel-head"><h2>طلبات تنتظرك</h2></div>
+                            <div id="ui-requests"></div>
+                        </section>
+
+                        <section class="ui-card ui-panel">
+                            <div class="ui-panel-head">
+                                <h2>التلاميذ <span id="hover-total-students" class="ui-total">0</span></h2>
+                                <button type="button" onclick="loadAdminStats()" aria-label="تحديث الإحصائيات" class="ui-x"><i class="ph-bold ph-arrows-clockwise"></i></button>
                             </div>
-                        </div>
-                    </div>
-
-                    <!-- إشعارات الأستاذ -->
-                    <div class="relative group z-50">
-                        <button class="icon-btn w-12 h-12 bg-slate-100 dark:bg-slate-700 text-blue-600 dark:text-blue-400 text-2xl shadow-sm border border-slate-200 dark:border-slate-600 relative" aria-label="الإشعارات والرسائل" title="الإشعارات والرسائل">
-                            <i class="ph-fill ph-bell"></i>
-                            <span id="admin-global-badge" class="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] font-black w-5 h-5 flex items-center justify-center rounded-full shadow-md border border-white dark:border-slate-800 hidden animate-bounce">0</span>
-                        </button>
-                        <div class="absolute top-full left-0 mt-3 w-[280px] md:w-[320px] bg-white dark:bg-slate-800 rounded-[2rem] shadow-2xl border border-slate-100 dark:border-slate-700 p-5 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 transform group-hover:translate-y-0 translate-y-3 cursor-default max-h-[400px] overflow-y-auto z-[60]">
-                            <h4 class="font-black text-slate-800 dark:text-white border-b border-slate-100 dark:border-slate-700 pb-3 mb-4 flex items-center gap-2">
-                                <i class="ph-fill ph-bell-ringing text-amber-500"></i> الإشعارات والرسائل
-                            </h4>
-                            <div id="admin-notifications-container" class="flex flex-col gap-2">
-                                <div class="text-center text-slate-500 dark:text-slate-400 text-sm font-bold p-4">لا توجد إشعارات جديدة</div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <button onclick="toggleDarkMode()" aria-label="تبديل الوضع الليلي" class="icon-btn w-12 h-12 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-amber-400 text-2xl shadow-sm border border-slate-200 dark:border-slate-600" title="تغيير المظهر"><i class="ph-fill ph-moon"></i></button>
-                    <button onclick="logout()" aria-label="تسجيل الخروج" class="icon-btn px-6 h-12 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 text-lg font-black shadow-sm border border-red-100 dark:border-red-800 flex items-center gap-2">خروج <i class="ph-bold ph-sign-out"></i></button>
-                </div>
-            </header>
-
-            <!-- وحدة التحكم بالبث المباشر للأستاذ -->
-            <div class="bg-white/95 dark:bg-slate-800/95 backdrop-blur-xl p-5 rounded-[2.5rem] shadow-sm border border-red-100 dark:border-red-900/30 mb-6 flex flex-col md:flex-row items-center justify-between gap-4 relative overflow-hidden group">
-                <div class="absolute top-0 right-0 w-32 h-32 bg-red-500 rounded-full opacity-5 blur-3xl pointer-events-none"></div>
-                <div class="flex items-center gap-4 relative z-10 w-full md:w-auto">
-                    <div class="w-14 h-14 rounded-2xl bg-red-100 dark:bg-red-900/50 flex items-center justify-center text-red-600 dark:text-red-400 text-3xl shadow-inner"><i class="ph-fill ph-broadcast"></i></div>
-                    <div>
-                        <h3 class="text-xl font-black text-slate-800 dark:text-white">إدارة البث المباشر</h3>
-                        <p class="text-sm font-bold text-slate-500 dark:text-slate-400 mt-1" id="admin-live-status-text">لا يوجد بث حالياً</p>
+                            <div id="header-stats-container" class="ui-stats"></div>
+                            <button type="button" onclick="openBroadcastModal()" class="ui-btn ui-btn-gold"><i class="ph-bold ph-megaphone"></i> إعلان جماعي</button>
+                        </section>
                     </div>
                 </div>
-                <div class="flex items-center gap-3 w-full md:w-auto relative z-10 flex-wrap">
-                    <select id="admin-live-level" class="w-full sm:w-auto px-4 py-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-white font-black outline-none focus:border-blue-500 transition-colors shadow-sm mb-3 sm:mb-0">
-                        <option value="all">🌐 جميع المستويات</option>
-                        <option value="m_y1">الأولى متوسط</option>
-                        <option value="m_y2">الثانية متوسط</option>
-                        <option value="m_y3">الثالثة متوسط</option>
-                        <option value="m_y4">الرابعة متوسط</option>
-                        <option value="h_y1">أولى ثانوي</option>
-                        <option value="h_y2">الثانية ثانوي</option>
-                        <option value="h_y3">الثالثة ثانوي</option>
-                    </select>
-                    <input type="text" id="admin-live-url" placeholder="ضع رابط YouTube أو Zoom هنا..." class="flex-1 md:w-72 px-5 py-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold outline-none focus:border-red-400 transition text-left" dir="ltr">
-                    <button onclick="startLiveStream()" class="bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-600 hover:to-rose-700 text-white px-6 py-3 rounded-xl font-black text-sm transition shadow-lg shadow-red-500/30 flex items-center gap-2"><i class="ph-bold ph-play"></i> إطلاق البث</button>
-                    <button onclick="stopLiveStream()" class="bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 px-5 py-3 rounded-xl font-black text-sm transition flex items-center gap-2"><i class="ph-bold ph-stop"></i> إنهاء</button>
-                    <button onclick="openLiveRoom()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl font-black text-sm transition flex items-center gap-2"><i class="ph-bold ph-chats-circle"></i> دردشة البث</button>
-                    <button onclick="openAttendanceLog()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-3 rounded-xl font-black text-sm transition flex items-center gap-2"><i class="ph-bold ph-list-checks"></i> سجل الحضور</button>
-                </div>
-            </div>
-
-            <!-- لوحة التحكم الرئيسية - نظام البطاقات الشبكية -->
-            <div id="admin-dashboard-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 animate-[fadeInTab_0.3s_ease]">
-                <button onclick="openAdminSection('accounts')" class="bg-gradient-to-br from-blue-500 to-indigo-600 text-white p-8 rounded-[2.5rem] shadow-lg shadow-blue-500/30 hover:scale-[1.02] transition-all flex flex-col items-center justify-center gap-4 group min-h-[280px]">
-                    <div class="w-24 h-24 bg-white/20 rounded-full flex items-center justify-center text-5xl backdrop-blur-sm group-hover:rotate-12 transition-transform shadow-inner"><i class="ph-fill ph-users"></i></div>
-                    <h2 class="text-3xl font-black drop-shadow-sm">إدارة الحسابات</h2>
-                    <p class="text-blue-100 font-bold text-center text-sm">متابعة التلاميذ، تفعيل الحسابات، وتصفح الإحصائيات</p>
-                </button>
-                <button onclick="openAdminSection('content')" class="bg-gradient-to-br from-emerald-500 to-teal-600 text-white p-8 rounded-[2.5rem] shadow-lg shadow-emerald-500/30 hover:scale-[1.02] transition-all flex flex-col items-center justify-center gap-4 group min-h-[280px]">
-                    <div class="w-24 h-24 bg-white/20 rounded-full flex items-center justify-center text-5xl backdrop-blur-sm group-hover:-rotate-12 transition-transform shadow-inner"><i class="ph-fill ph-books"></i></div>
-                    <h2 class="text-3xl font-black drop-shadow-sm">إدارة المحتوى</h2>
-                    <p class="text-emerald-100 font-bold text-center text-sm">الدروس، التمارين، الاختبارات، وتنظيم الأطوار والسنوات</p>
-                </button>
-            </div>
 
             <!-- قسم إدارة الحسابات -->
-            <div id="admin-accounts-section" class="bg-white/95 dark:bg-slate-800/95 backdrop-blur-xl p-6 md:p-8 rounded-[2.5rem] shadow-lg border border-white/50 dark:border-slate-700 flex-col mb-10 h-auto hidden animate-[fadeInTab_0.3s_ease]">
-                <button onclick="returnToAdminDashboard()" class="w-fit mb-6 px-5 py-2.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-xl flex items-center gap-2 font-black text-slate-700 dark:text-slate-300 transition-all shadow-sm border border-slate-200 dark:border-slate-600">
-                    <i class="ph-bold ph-arrow-right"></i> عودة للوحة الرئيسية
-                </button>
-
-                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 border-b border-slate-100 dark:border-slate-700 pb-4">
-                    <h3 class="text-2xl font-black text-slate-800 dark:text-white flex items-center gap-3">
-                        <div class="w-12 h-12 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400 rounded-2xl flex items-center justify-center text-3xl shadow-inner"><i class="ph-fill ph-users"></i></div>
-                        متابعة التلاميذ
-                    </h3>
-                    <div class="flex flex-wrap gap-2">
-                        <button onclick="openBroadcastModal()" aria-label="رسالة جماعية" class="bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 px-4 py-2 rounded-xl text-sm font-black hover:bg-blue-100 transition border border-blue-200 dark:border-blue-800 flex items-center gap-2 shadow-sm"><i class="ph-bold ph-megaphone"></i> إعلان جماعي</button>
+            <div id="admin-accounts-section" class="ui-card ui-accounts flex-col hidden">
+                <div class="ui-sec-head">
+                    <h2>التلاميذ</h2>
+                    <div class="ui-toolbar">
                         <button onclick="syncAllLeaderboard()" aria-label="مزامنة لوحة الشرف" class="bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400 px-4 py-2 rounded-xl text-sm font-black hover:bg-indigo-100 transition border border-indigo-200 dark:border-indigo-800 flex items-center gap-2 shadow-sm"><i class="ph-bold ph-trophy"></i> مزامنة لوحة الشرف</button>
                         <button onclick="bulkAction('approve')" aria-label="تفعيل المحدد" class="bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 px-4 py-2 rounded-xl text-sm font-black hover:bg-emerald-100 transition border border-emerald-200 dark:border-emerald-800 flex items-center gap-2 shadow-sm"><i class="ph-bold ph-check"></i> تفعيل المحدد</button>
                         <button onclick="bulkAction('deactivate')" aria-label="إلغاء التفعيل" class="bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 px-4 py-2 rounded-xl text-sm font-black hover:bg-amber-100 transition border border-amber-200 dark:border-amber-800 flex items-center gap-2 shadow-sm"><i class="ph-bold ph-x"></i> إلغاء التفعيل</button>
@@ -501,7 +464,7 @@
                 <div class="mb-5 flex flex-col sm:flex-row gap-3 items-center">
                     <div class="relative group w-full flex-1">
                         <div class="absolute inset-y-0 right-0 flex items-center pr-5 pointer-events-none text-slate-400 dark:text-slate-500 group-focus-within:text-blue-500 transition-colors text-xl"><i class="ph-bold ph-magnifying-glass"></i></div>
-                        <input type="text" id="admin-student-search" aria-label="البحث عن تلميذ" onkeyup="if(event.key === 'Enter') loadAdminPage('init')" class="w-full pl-5 pr-14 py-3.5 rounded-2xl border-2 border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-900 outline-none focus:border-blue-500 transition-all font-black text-slate-700 dark:text-white text-sm placeholder-slate-400 shadow-sm" placeholder="ابحث عن تلميذ باسم المستخدم ثم اضغط Enter...">
+                        <input type="text" id="admin-student-search" aria-label="البحث عن تلميذ" onkeyup="if(event.key === 'Enter') loadAdminPage('init')" class="w-full pl-5 pr-14 py-3.5 rounded-2xl border-2 border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-900 outline-none focus:border-blue-500 transition-all font-black text-slate-700 dark:text-white text-sm placeholder-slate-400 shadow-sm" placeholder="اسم التلميذ ثم Enter">
                     </div>
                     <button onclick="loadAdminPage('init')" class="w-full sm:w-auto px-6 py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-2xl shadow-sm transition flex items-center justify-center gap-2">
                         <i class="ph-bold ph-arrows-clockwise"></i> تحديث البيانات
@@ -520,7 +483,7 @@
                     </div>
                 </div>
 
-                <div class="overflow-y-auto overflow-x-auto rounded-3xl border border-slate-100 dark:border-slate-700 shadow-inner bg-slate-50/50 dark:bg-slate-900/50 flex-1 max-h-[500px]">
+                <div class="ui-table-wrap overflow-y-auto overflow-x-auto rounded-3xl border border-slate-100 dark:border-slate-700 shadow-inner bg-slate-50/50 dark:bg-slate-900/50 flex-1 max-h-[500px]">
                     <table class="w-full text-right border-collapse whitespace-nowrap min-w-[900px]">
                         <thead class="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-sm font-black border-b border-slate-200 dark:border-slate-700 sticky top-0 z-10 shadow-sm">
                             <tr>
@@ -546,8 +509,20 @@
             </div>
 
             <!-- قسم إدارة المحتوى -->
-            <div id="admin-content-section" class="mb-10 hidden animate-[fadeInTab_0.3s_ease]">
-                <div id="admin-program-view" class="min-h-[400px]"></div>
+            <div id="admin-content-section" class="hidden">
+                <div id="admin-program-view"></div>
+            </div>
+            </div>
+
+            <!-- إشعارات الأستاذ -->
+            <div id="ui-admin-sheet" class="ui-scope ui-sheet hidden" onclick="if (event.target === this) closeSheet(this.id)">
+                <div class="ui-sheet-panel" role="dialog" aria-label="الإشعارات">
+                    <div class="ui-sheet-head">
+                        <h3>الإشعارات</h3>
+                        <button type="button" onclick="closeSheet('ui-admin-sheet')" aria-label="إغلاق"><i class="ph-bold ph-x"></i></button>
+                    </div>
+                    <div id="admin-notifications-container"><div class="ui-empty">لا توجد رسائل جديدة</div></div>
+                </div>
             </div>
         </div>
 
@@ -565,10 +540,13 @@
                             <div id="student-level-display" class="ui-meta">أكاديمية حمانة</div>
                         </div>
                         <button type="button" onclick="closeUnit()" aria-label="رجوع إلى الرئيسية" class="ui-back ui-unit-only"><i class="ph-bold ph-arrow-right"></i></button>
-                        <button type="button" id="student-notif-btn" onclick="openSheet('ui-notif-sheet')" aria-label="الإشعارات" class="ui-bell">
-                            <i class="ph-bold ph-bell"></i>
-                            <span id="student-global-badge" class="ui-badge hidden">0</span>
-                        </button>
+                        <div class="ui-head-actions">
+                            <button type="button" onclick="toggleDarkMode()" aria-label="تبديل الوضع الليلي" class="ui-theme"><i class="ph-bold ph-moon"></i><i class="ph-bold ph-sun"></i></button>
+                            <button type="button" id="student-notif-btn" onclick="openSheet('ui-notif-sheet')" aria-label="الإشعارات" class="ui-bell">
+                                <i class="ph-bold ph-bell"></i>
+                                <span id="student-global-badge" class="ui-badge hidden">0</span>
+                            </button>
+                        </div>
                     </div>
                     <div class="ui-unit-only ui-unit-id"><span id="ui-unit-thumb" class="ui-thumb"></span><h2 id="ui-unit-title"></h2></div>
                     <div id="ui-unit-spectrum" class="ui-unit-only"></div>
