@@ -181,6 +181,7 @@ window.adminPageCursors = [];
 window.adminLastVisible = null;
 window.adminFirstVisible = null;
 let lastRenderState = null; 
+let teacherUnread = 0; // رسائل الأستاذ غير المقروءة
 
 // ==========================================
 // 🔙 نظام التنقل الذكي بزر العودة للهاتف (History API)
@@ -783,6 +784,7 @@ window.startNewJourney = () => {
 window.openExistingAccount = () => {
     if (window.isRegistering) window.toggleAuthMode(true);
     switchScreen('auth-screen');
+    window.scrollTo(0, 0);
 };
 
 window.toggleAuthMode = (pushHistory = true) => {
@@ -794,23 +796,22 @@ window.toggleAuthMode = (pushHistory = true) => {
     }
     const byId = (id) => document.getElementById(id);
 
-    if (byId('auth-title')) byId('auth-title').innerText = reg ? "حساب تلميذ جديد" : "أهلاً بعودتك";
-    if (byId('auth-action-btn')) byId('auth-action-btn').innerHTML = reg ? '<i class="ph-bold ph-paper-plane-tilt"></i> إرسال الطلب' : 'تسجيل الدخول';
+    if (byId('auth-title')) byId('auth-title').innerText = reg ? "حساب جديد" : "تسجيل الدخول";
+    if (byId('auth-action-btn')) byId('auth-action-btn').innerHTML = reg ? 'أرسل طلب التسجيل' : 'دخول';
 
     ['register-names-container', 'level-container', 'register-parent-phone-container', 'ui-pass-hint'].forEach(id => byId(id)?.classList.toggle('hidden', !reg));
     ['login-name-container', 'forgot-password-container'].forEach(id => byId(id)?.classList.toggle('hidden', reg));
 
-    [['ui-tab-login', !reg], ['ui-tab-register', reg]].forEach(([id, on]) => {
-        byId(id)?.classList.toggle('active', on);
-        byId(id)?.setAttribute('aria-pressed', String(on));
-    });
+    byId('auth-screen').classList.toggle('is-register', reg);
     byId('password')?.setAttribute('autocomplete', reg ? 'new-password' : 'current-password');
 };
 
-window.setAuthMode = (reg) => {
-    if (!!window.isRegistering === reg) return;
-    window.toggleAuthMode(false);
-    if (history.state) history.replaceState({ screen: 'auth-screen', isRegistering: reg }, "");
+// اختيار السنة في صفحة الترحيب هو الطريق الوحيد لإنشاء حساب
+window.registerLevel = (level) => {
+    window.startNewJourney();
+    const select = document.getElementById('user-level');
+    if (select) select.value = level;
+    window.scrollTo(0, 0);
 };
 
 window.backToLanding = () => switchScreen('landing-screen');
@@ -2275,9 +2276,8 @@ const startStudentListeners = () => {
 
     if(unsubscribeChatMeta) unsubscribeChatMeta();
     unsubscribeChatMeta = onSnapshot(doc(db, chatsPath, window.currentUserRecord.username), (docSnap) => {
-        const badge = document.getElementById('student-chat-badge');
-        if(docSnap.exists() && docSnap.data().unreadStudent > 0) { badge.innerText = docSnap.data().unreadStudent; badge.classList.remove('hidden'); } 
-        else { badge.classList.add('hidden'); }
+        teacherUnread = docSnap.exists() ? (docSnap.data().unreadStudent || 0) : 0;
+        window.renderStudentNotifications();
     });
 };
 
@@ -2370,6 +2370,7 @@ window.goToUpdate = (branchTitle, updateId, updateTitle) => {
     }
 
     window.highlightedLessonTitle = updateTitle;
+    window.renderStudentNotifications();
 
     let targetBranchId = null;
     if (window.currentSections) {
@@ -2390,49 +2391,62 @@ window.goToUpdate = (branchTitle, updateId, updateTitle) => {
         setUnitHistory(targetBranchId);
         window.renderProgramUI(window.currentSections, 'student-program-view', false);
         
-        let metaUpdates = window.currentUpdates || [];
-        let myUpdates = metaUpdates.filter(u => u.level === window.currentUserRecord.level);
-        let hidden = JSON.parse(localStorage.getItem(`seen_updates_${window.currentUserRecord.username}`)) || [];
-        window.renderStudentNotifications(myUpdates, hidden);
-        
         setTimeout(() => {
             document.querySelector('#student-program-view .is-highlight')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }, 200);
     }
 };
 
-window.renderStudentNotifications = (myUpdates, hiddenUpdates) => {
-    let notifHtml = '';
-    let visibleUpdates = myUpdates.filter(u => !hiddenUpdates.includes(u.id));
-    let sortedUpdates = [...visibleUpdates].sort((a, b) => b.timestamp - a.timestamp);
+const seenUpdatesKey = () => `seen_updates_${window.currentUserRecord.username}`;
+const readSeenUpdates = () => { try { return JSON.parse(localStorage.getItem(seenUpdatesKey())) || []; } catch (e) { return []; } };
+const unseenUpdates = () => {
+    const seen = readSeenUpdates();
+    return (window.currentUpdates || [])
+        .filter(u => u.level === window.currentUserRecord.level && !seen.includes(u.id))
+        .sort((a, b) => b.timestamp - a.timestamp);
+};
 
-    sortedUpdates.forEach(update => {
-        notifHtml += `
-            <button type="button" id="notif-${update.id}" onclick="goToUpdate('${escapeHtml(update.branch)}', '${update.id}', '${escapeHtml(update.title).replace(/'/g, "\\'")}')" class="ui-lesson">
-                <span class="ui-lesson-ico"><i class="ph-bold ph-bell-ringing"></i></span>
-                <span class="ui-lesson-text"><span class="ui-lesson-title">${update.title}</span><span class="ui-lesson-state">في وحدة: ${update.branch}</span></span>
-            </button>`;
-    });
+// الجرس يجمع كل جديد: رسائل الأستاذ وإعلاناته، ثم المحتوى المضاف
+window.renderStudentNotifications = () => {
+    if (!window.currentUserRecord || window.currentUserRecord.role === 'admin') return;
+    const updates = unseenUpdates();
+    const count = updates.length + teacherUnread;
 
     const badge = document.getElementById('student-global-badge');
-    const container = document.getElementById('student-notifications-container');
-
     if (badge) {
-        if (sortedUpdates.length > 0) {
-            badge.innerText = sortedUpdates.length > 9 ? '9+' : sortedUpdates.length;
-            badge.classList.remove('hidden');
-        } else {
-            badge.classList.add('hidden');
-        }
+        badge.innerText = count > 9 ? '9+' : count;
+        badge.classList.toggle('hidden', count === 0);
     }
+    document.getElementById('student-notif-btn')?.classList.toggle('has-new', count > 0);
 
-    if (container) {
-        if (sortedUpdates.length > 0) {
-            container.innerHTML = notifHtml;
-        } else {
-            container.innerHTML = '<div class="ui-empty">لا توجد إشعارات جديدة</div>';
-        }
+    const container = document.getElementById('student-notifications-container');
+    if (!container) return;
+    const message = teacherUnread ? `
+        <button type="button" onclick="openChatFromBell()" class="ui-lesson is-next">
+            <span class="ui-lesson-ico"><i class="ph-bold ph-chat-circle-dots"></i></span>
+            <span class="ui-lesson-text"><span class="ui-lesson-title">رسالة جديدة من الأستاذ</span><span class="ui-lesson-state">${teacherUnread > 1 ? `${teacherUnread} رسائل لم تقرأها` : 'اضغط لقراءتها'}</span></span>
+        </button>` : '';
+    const content = updates.map(update => `
+        <button type="button" id="notif-${update.id}" onclick="${escapeHtml(`goToUpdate('${String(update.branch).replace(/'/g, "\\'")}', '${update.id}', '${String(update.title).replace(/'/g, "\\'")}')`)}" class="ui-lesson">
+            <span class="ui-lesson-ico"><i class="ph-bold ph-sparkle"></i></span>
+            <span class="ui-lesson-text"><span class="ui-lesson-title">${escapeHtml(update.title)}</span><span class="ui-lesson-state">جديد في: ${escapeHtml(update.branch)}</span></span>
+        </button>`).join('');
+    const readAll = updates.length > 1 ? '<button type="button" onclick="markAllUpdatesSeen()" class="ui-link">تمت قراءة الكل</button>' : '';
+    container.innerHTML = (message + content + readAll) || '<div class="ui-empty">لا يوجد جديد</div>';
+};
+
+window.openChatFromBell = () => {
+    window.closeSheet('ui-notif-sheet', true);
+    if (history.state?.modalOpen === 'ui-notif-sheet') {
+        const { modalOpen, ...rest } = history.state;
+        history.replaceState(rest, "");
     }
+    window.openChat('admin');
+};
+
+window.markAllUpdatesSeen = () => {
+    try { localStorage.setItem(seenUpdatesKey(), JSON.stringify([...new Set([...readSeenUpdates(), ...unseenUpdates().map(u => u.id)])])); } catch (e) {}
+    window.renderStudentNotifications();
 };
 
 const calculateProgressXP = (levelId, data, sections) => {
@@ -2541,14 +2555,40 @@ const lessonCall = (it) => escapeHtml(`trackLinkClick('${it.branch.id}', '${it.c
 
 const lessonRow = (it, { done, next, highlight, anchor, state }) => `
     <button type="button"${anchor ? ` id="lesson-btn-${it.branch.id}-${it.cat}-${it.lIdx}"` : ''} class="ui-lesson${done ? ' is-done' : ''}${next ? ' is-next' : ''}${highlight ? ' is-highlight' : ''}" onclick="${lessonCall(it)}">
-        <span class="ui-lesson-ico"><i class="${done ? 'ph-bold ph-check' : 'ph-fill ph-play'}"></i></span>
+        <span class="ui-lesson-ico"><i class="${done ? 'ph-bold ph-check' : it.cat === 'lessons' ? 'ph-fill ph-play' : 'ph-bold ph-pencil-simple'}"></i></span>
         <span class="ui-lesson-text"><span class="ui-lesson-title">${escapeHtml(it.lnk.title)}</span><span class="ui-lesson-state">${state}</span></span>
     </button>`;
 
-const progressOf = (items, clicked) => {
-    const done = items.filter(it => clicked.includes(it.key)).length;
-    return { done, total: items.length, percent: items.length ? Math.round(done / items.length * 100) : 0, complete: items.length > 0 && done === items.length };
+// ألوان الطيف من الأحمر إلى البنفسجي
+const SPECTRUM = ['#E5484D', '#F5862E', '#F2C12E', '#34B565', '#17A7BE', '#3D74E0', '#8B5CD6'];
+const spectrumAt = (t) => {
+    const x = t * (SPECTRUM.length - 1);
+    const i = Math.min(Math.floor(x), SPECTRUM.length - 2);
+    const a = parseInt(SPECTRUM[i].slice(1), 16), b = parseInt(SPECTRUM[i + 1].slice(1), 16);
+    return `rgb(${[16, 8, 0].map(sh => Math.round(((a >> sh) & 255) + (((b >> sh) & 255) - ((a >> sh) & 255)) * (x - i))).join(',')})`;
 };
+
+// أجزاء الشريط: دروس الوحدة (أو فروض الفصل)، جزء لكل واحد
+const barParts = (branch) => {
+    const items = branchItems(branch);
+    const main = items.filter(it => it.cat === branchCats(branch)[0]);
+    return main.length ? main : items;
+};
+const spectrumBar = (parts, clicked) => {
+    const n = parts.length;
+    const done = parts.filter(it => clicked.includes(it.key)).length;
+    const segments = parts.map((it, i) => clicked.includes(it.key)
+        ? `<i style="background: linear-gradient(to left, ${spectrumAt(i / n)}, ${spectrumAt((i + 1) / n)})"></i>` : '<i></i>').join('');
+    return `<span class="ui-spectrum" role="img" aria-label="شاهدت ${done} من ${n}">${segments || '<i></i>'}</span>`;
+};
+const countText = (parts, clicked) => {
+    if (!parts.length) return 'لا يوجد محتوى بعد';
+    const done = parts.filter(it => clicked.includes(it.key)).length;
+    const word = parts[0].cat === 'lessons' ? (parts.length > 10 ? ' درسا' : ' دروس') : '';
+    return `${done} من ${parts.length}${word}`;
+};
+const thumbStyle = (branch) => `background-image: url('${getBranchImage(branch.id, branch.title).replace('w=1000', 'w=160')}')`;
+const isUnitBranch = (branch) => branchCats(branch)[0] === 'lessons';
 
 // أول درس لم يُشاهد، بدءاً من الوحدة التي شاهد فيها آخر درس
 const findNextLesson = (branches, clicked) => {
@@ -2563,36 +2603,44 @@ const findNextLesson = (branches, clicked) => {
     return null;
 };
 
-const buildContinueCard = (branches, clicked) => {
-    const next = findNextLesson(branches, clicked);
-    if (!next) return '';
-    return `<div class="ui-continue">
-        <div class="ui-continue-text">
-            <small>${next.started ? 'تابع من حيث توقفت' : 'ابدأ من هنا'}</small>
-            <strong>${escapeHtml(next.branch.title)}</strong>
-            <span class="ui-continue-lesson">${escapeHtml(next.lnk.title)}</span>
-        </div>
-        <button type="button" onclick="${lessonCall(next)}">${next.started ? 'متابعة' : 'ابدأ'}</button>
+const buildUnitCard = (branch, clicked, next) => {
+    const parts = barParts(branch);
+    const main = `<span class="ui-thumb" style="${thumbStyle(branch)}"></span>
+        <span class="ui-unit-main">
+            <span class="ui-unit-name">${escapeHtml(branch.title)}</span>
+            ${spectrumBar(parts, clicked)}
+            <span class="ui-unit-count">${countText(parts, clicked)}</span>
+        </span>`;
+    if (next?.branch.id !== branch.id) return `<button type="button" class="ui-unit-card ui-unit-open" onclick="openUnit('${branch.id}')">${main}</button>`;
+    return `<div class="ui-unit-card is-current">
+        <button type="button" class="ui-unit-open" onclick="openUnit('${branch.id}')">${main}</button>
+        <button type="button" class="ui-continue-btn" onclick="${lessonCall(next)}"><i class="ph-fill ph-play"></i><span>${next.started ? 'تابع' : 'ابدأ'}: ${escapeHtml(next.lnk.title)}</span></button>
     </div>`;
 };
 
-const buildUnitList = (branches, clicked) => `<div class="ui-list">` + branches.map(branch => {
-    const { total, percent, complete } = progressOf(branchItems(branch), clicked);
-    const image = getBranchImage(branch.id, branch.title).replace('w=1000', 'w=160');
-    return `<button type="button" class="ui-unit-row" onclick="openUnit('${branch.id}')">
-        <span class="ui-thumb" style="background-image: url('${image}')">${complete ? '<span class="ui-thumb-done"><i class="ph-bold ph-check"></i></span>' : ''}</span>
-        <span class="ui-unit-main">
-            <span class="ui-unit-name">${escapeHtml(branch.title)}</span>
-            <span class="ui-bar${complete ? ' done' : ''}"><span style="width: ${percent}%"></span></span>
-        </span>
-        <span class="ui-unit-pct">${total ? percent + '%' : '—'}</span>
-    </button>`;
-}).join('') + `</div>`;
+const buildTermCard = (branch) => {
+    const items = branchItems(branch);
+    return `<section class="ui-term">
+        <h3>${escapeHtml(branch.title)}</h3>
+        <div>${branchCats(branch).map(cat => `<button type="button" class="ui-term-${cat}" onclick="openUnit('${branch.id}', '${cat}')">${catConfig[cat].title} (${items.filter(it => it.cat === cat).length})</button>`).join('')}</div>
+    </section>`;
+};
+
+const buildHome = (branches, clicked) => {
+    const units = branches.filter(isUnitBranch);
+    const terms = branches.filter(b => !isUnitBranch(b));
+    const tab = !units.length ? 'terms' : (terms.length && window.studentHomeTab === 'terms' ? 'terms' : 'units');
+    const next = findNextLesson(units, clicked);
+    const tabs = units.length && terms.length ? `<div class="ui-seg ui-home-tabs">${[['units', 'الوحدات'], ['terms', 'الفروض والاختبارات']]
+        .map(([id, label]) => `<button type="button" data-home-tab="${id}" class="${id === tab ? 'active' : ''}" onclick="showHomeTab('${id}')">${label}</button>`).join('')}</div>` : '';
+    return `${tabs}
+        <div class="ui-grid${tab === 'units' ? '' : ' hidden'}" data-home="units">${units.map(b => buildUnitCard(b, clicked, next)).join('')}</div>
+        <div class="ui-grid${tab === 'terms' ? '' : ' hidden'}" data-home="terms">${terms.map(buildTermCard).join('')}</div>`;
+};
 
 const buildUnitPage = (branch, clicked) => {
     const cats = branchCats(branch);
     const items = branchItems(branch);
-    const { done, total, percent, complete } = progressOf(items, clicked);
     const wanted = window.highlightedLessonTitle?.trim();
     const highlighted = wanted ? items.find(it => it.lnk.title.trim() === wanted) : null;
     const active = highlighted?.cat
@@ -2600,7 +2648,10 @@ const buildUnitPage = (branch, clicked) => {
     window.studentActiveCat = active;
 
     document.getElementById('ui-unit-title').textContent = branch.title;
-    document.getElementById('ui-unit-count').textContent = total ? `أنجزت ${done} من ${total}` : 'لا يوجد محتوى بعد';
+    const parts = barParts(branch);
+    document.getElementById('ui-unit-thumb').style.cssText = thumbStyle(branch);
+    document.getElementById('ui-unit-spectrum').innerHTML = spectrumBar(parts, clicked);
+    document.getElementById('ui-unit-count').textContent = parts.length ? `شاهدت ${countText(parts, clicked)}` : countText(parts, clicked);
 
     const tabs = cats.map(cat => `<button type="button" data-cat="${cat}" class="${cat === active ? 'active' : ''}" onclick="showUnitTab('${cat}')">${catConfig[cat].title} (${items.filter(it => it.cat === cat).length})</button>`).join('');
 
@@ -2617,12 +2668,8 @@ const buildUnitPage = (branch, clicked) => {
         return `<div class="ui-lessons${cat === active ? '' : ' hidden'}" data-panel="${cat}"><h3 class="ui-col-title">${catConfig[cat].title} (${list.length})</h3>${rows || '<div class="ui-empty">لا يوجد محتوى هنا بعد</div>'}</div>`;
     }).join('');
 
-    // لا زر دردشة في وضع المراقبة
-    const ask = window.originalAdminRecord ? '' : `<button type="button" class="ui-ask" onclick="openChat('admin')"><i class="ph-bold ph-chat-circle-dots"></i> اسأل الأستاذ</button>`;
-
-    return `<span class="ui-bar${complete ? ' done' : ''}"><span style="width: ${percent}%"></span></span>
-        <div class="ui-seg ui-tabs">${tabs}</div>
-        <div class="ui-panels">${panels}</div>${ask}`;
+    return `<div class="ui-seg ui-tabs">${tabs}</div>
+        <div class="ui-panels">${panels}</div>`;
 };
 
 const buildStudentView = (sections) => {
@@ -2632,10 +2679,9 @@ const buildStudentView = (sections) => {
     const branch = window.studentViewMode === 'details' ? branches.find(b => b.id === window.studentActiveBranchTab) : null;
 
     document.getElementById('app-screen').classList.toggle('ui-unit', !!branch);
-    document.getElementById('ui-continue').innerHTML = branch ? '' : buildContinueCard(branches, clicked);
 
     if (!branches.length) return '<div class="ui-empty">لا يوجد محتوى لمستواك بعد</div>';
-    return branch ? buildUnitPage(branch, clicked) : buildUnitList(branches, clicked);
+    return branch ? buildUnitPage(branch, clicked) : buildHome(branches, clicked);
 };
 
 function setUnitHistory(branchId) {
@@ -2655,17 +2701,25 @@ function resetStudentView() {
     window.highlightedLessonTitle = null;
     const search = document.getElementById('lesson-search');
     if (search) search.value = '';
-    document.getElementById('ui-search-wrap')?.classList.add('hidden');
+    window.studentHomeTab = 'units';
+    teacherUnread = 0;
     document.getElementById('app-screen')?.classList.remove('ui-unit');
-    ['ui-continue', 'student-program-view', 'student-notifications-container', 'leaderboard-container'].forEach(id => {
+    ['student-program-view', 'student-notifications-container', 'leaderboard-container'].forEach(id => {
         const el = document.getElementById(id); if (el) el.innerHTML = '';
     });
-    ['student-global-badge', 'student-chat-badge'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
+    document.getElementById('student-global-badge')?.classList.add('hidden');
+    document.getElementById('student-notif-btn')?.classList.remove('has-new');
 }
 
-window.openUnit = (branchId) => {
+window.showHomeTab = (tab) => {
+    window.studentHomeTab = tab;
+    document.querySelectorAll('#student-program-view [data-home-tab]').forEach(el => el.classList.toggle('active', el.dataset.homeTab === tab));
+    document.querySelectorAll('#student-program-view [data-home]').forEach(el => el.classList.toggle('hidden', el.dataset.home !== tab));
+};
+
+window.openUnit = (branchId, cat = null) => {
     window.studentActiveBranchTab = branchId;
-    window.studentActiveCat = null;
+    window.studentActiveCat = cat;
     window.studentViewMode = 'details';
     window.highlightedLessonTitle = null;
     setUnitHistory(branchId);
@@ -2676,7 +2730,6 @@ window.openUnit = (branchId) => {
 window.goStudentHome = () => {
     const search = document.getElementById('lesson-search');
     if (search) search.value = '';
-    document.getElementById('ui-search-wrap')?.classList.add('hidden');
     window.studentViewMode = 'grid';
     window.highlightedLessonTitle = null;
     window.renderProgramUI(window.currentSections, 'student-program-view', false);
@@ -2713,22 +2766,12 @@ window.closeSheet = (id, fromPop = false) => {
     if (!fromPop && history.state?.modalOpen === id) history.back();
 };
 
-window.toggleStudentSearch = () => {
-    const wrap = document.getElementById('ui-search-wrap');
-    const input = document.getElementById('lesson-search');
-    const show = wrap.classList.contains('hidden');
-    wrap.classList.toggle('hidden', !show);
-    if (show) input.focus();
-    else if (input.value) { input.value = ''; window.executeStudentSearch(); }
-};
-
 window.executeStudentSearch = () => {
     const query = document.getElementById('lesson-search').value.trim().toLowerCase();
     if (query === '') { window.renderProgramUI(window.currentSections, 'student-program-view', false); return; }
 
     window.studentViewMode = 'grid';
     document.getElementById('app-screen').classList.remove('ui-unit');
-    document.getElementById('ui-continue').innerHTML = '';
 
     const clicked = window.currentUserRecord.clickedLinks || [];
     const results = studentBranches(window.currentSections).flatMap(branchItems)
@@ -2737,7 +2780,7 @@ window.executeStudentSearch = () => {
     document.getElementById('student-program-view').innerHTML = results.length
         ? `<div class="ui-lessons">${results.map(it => lessonRow(it, {
             done: clicked.includes(it.key),
-            state: `${escapeHtml(it.branch.title)} · ${catConfig[it.cat].title}`
+            state: `${catConfig[it.cat].title} في: ${escapeHtml(it.branch.title)}`
         })).join('')}</div>`
         : '<div class="ui-empty">لا توجد نتائج مطابقة في مستواك</div>';
 };
