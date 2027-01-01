@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+    <script>try { if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>أكاديمية حمانة للعلوم الفيزيائية</title>
@@ -240,22 +241,49 @@
         <!-- الشاشة الترحيبية (Landing Screen) -->
         <!-- ===================================== -->
         <div id="landing-screen" class="screen active">
-            <div class="ui-scope ui-landing">
-                <button type="button" onclick="toggleDarkMode()" aria-label="تبديل الوضع الليلي" class="ui-iconbtn"><i class="ph-bold ph-moon"></i></button>
-                <img src="icon.png" alt="شعار المنصة" width="88" height="88" class="ui-logo">
-                <h1>أكاديمية حمانة <span>للعلوم الفيزيائية</span></h1>
-                <p class="ui-lead">دروس وتمارين الفيزياء للمتوسط والثانوي، مع بث مباشر وتواصل مع الأستاذ.</p>
+            <div class="ui-scope ui-welcome">
+                <header class="ui-w-top"><b>أكاديمية حمانة</b><span>للعلوم الفيزيائية</span></header>
 
-                <div class="ui-actions">
-                    <button type="button" onclick="startNewJourney()" class="ui-btn ui-btn-primary">إنشاء حساب تلميذ</button>
-                    <button type="button" onclick="openExistingAccount()" class="ui-btn ui-btn-secondary">تسجيل الدخول</button>
+                <div class="ui-w-hero">
+                    <img class="ui-w-photo" src="teacher.webp" width="1000" height="1000" alt="الأستاذ حمانة وشعار أكاديمية حمانة للعلوم الفيزيائية">
+                    <div class="ui-w-intro">
+                        <h1>تعلّم الفيزياء خطوة خطوة مع الأستاذ حمانة</h1>
+                        <p>دروس وتمارين وفروض للمتوسط والثانوي، مع حصص بث مباشر ومراسلة الأستاذ.</p>
+                        <button type="button" onclick="openExistingAccount()" class="ui-btn ui-btn-gold">تسجيل الدخول</button>
+                    </div>
                 </div>
 
-                <ul class="ui-features">
-                    <li><i class="ph-bold ph-books"></i><div><strong>دروس حسب مستواك</strong><span>دروس وتمارين وفروض مرتبة حسب الوحدات</span></div></li>
-                    <li><i class="ph-bold ph-broadcast"></i><div><strong>بث مباشر مع الأستاذ</strong><span>شاهد الحصة واسأل أثناءها</span></div></li>
-                    <li><i class="ph-bold ph-trophy"></i><div><strong>نقاط وترتيب</strong><span>اجمع النقاط وتابع ترتيبك في مستواك</span></div></li>
-                </ul>
+                <section class="ui-w-section">
+                    <h2>تلميذ جديد؟ اختر سنتك</h2>
+                    <div class="ui-levels">
+                        <button type="button" onclick="registerLevel('m_y1')" aria-label="إنشاء حساب: السنة الأولى متوسط" class="ui-level mid"><b>1</b><span>متوسط</span></button>
+                        <button type="button" onclick="registerLevel('m_y2')" aria-label="إنشاء حساب: السنة الثانية متوسط" class="ui-level mid"><b>2</b><span>متوسط</span></button>
+                        <button type="button" onclick="registerLevel('m_y3')" aria-label="إنشاء حساب: السنة الثالثة متوسط" class="ui-level mid"><b>3</b><span>متوسط</span></button>
+                        <button type="button" onclick="registerLevel('m_y4')" aria-label="إنشاء حساب: السنة الرابعة متوسط" class="ui-level mid"><b>4</b><span>متوسط</span></button>
+                        <button type="button" onclick="registerLevel('h_y1')" aria-label="إنشاء حساب: السنة الأولى ثانوي" class="ui-level high"><b>1</b><span>ثانوي</span></button>
+                        <button type="button" onclick="registerLevel('h_y2')" aria-label="إنشاء حساب: السنة الثانية ثانوي" class="ui-level high"><b>2</b><span>ثانوي</span></button>
+                        <button type="button" onclick="registerLevel('h_y3')" aria-label="إنشاء حساب: السنة الثالثة ثانوي" class="ui-level high"><b>3</b><span>ثانوي</span></button>
+                    </div>
+                </section>
+
+                <section class="ui-w-section ui-w-content">
+                    <h2>ماذا تجد هنا</h2>
+                    <ul>
+                        <li class="c1"><i class="ph-bold ph-book-open"></i><div><strong>دروس</strong><span>شرح كل وحدة</span></div></li>
+                        <li class="c2"><i class="ph-bold ph-pencil-simple"></i><div><strong>تمارين</strong><span>لكل وحدة</span></div></li>
+                        <li class="c3"><i class="ph-bold ph-file-text"></i><div><strong>فروض</strong><span>حسب الفصل</span></div></li>
+                        <li class="c4"><i class="ph-bold ph-medal"></i><div><strong>اختبارات</strong><span>حسب الفصل</span></div></li>
+                    </ul>
+                </section>
+
+                <section class="ui-w-section">
+                    <h2>كيف تبدأ</h2>
+                    <ol class="ui-steps">
+                        <li><strong>اختر سنتك</strong><span>واملأ بياناتك</span></li>
+                        <li><strong>يفعّل الأستاذ حسابك</strong><span>بعد مراجعة طلبك</span></li>
+                        <li><strong>ادرس وتابع تقدمك</strong><span>كل درس يضيء جزءا من طيفك</span></li>
+                    </ol>
+                </section>
 
                 <div class="ui-social">
                     <a href="https://web.facebook.com/profhamana07" target="_blank" rel="noopener noreferrer"><i class="ph-bold ph-facebook-logo"></i> فيسبوك</a>
@@ -269,22 +297,13 @@
         <!-- ===================================== -->
         <div id="auth-screen" class="screen">
             <div class="ui-scope ui-auth">
-                <div class="ui-auth-top">
-                    <button type="button" onclick="backToLanding()" aria-label="رجوع" class="ui-iconbtn"><i class="ph-bold ph-arrow-right"></i></button>
-                    <button type="button" onclick="toggleDarkMode()" aria-label="تبديل الوضع الليلي" class="ui-iconbtn"><i class="ph-bold ph-moon"></i></button>
+                <div class="ui-auth-photo">
+                    <img src="teacher.webp" width="1000" height="1000" alt="الأستاذ حمانة">
+                    <button type="button" onclick="backToLanding()" aria-label="رجوع" class="ui-iconbtn ui-auth-back"><i class="ph-bold ph-arrow-right"></i></button>
                 </div>
 
-                <div class="ui-card">
-                    <div class="ui-auth-head">
-                        <img src="icon.png" alt="شعار المنصة" width="64" height="64" class="ui-logo">
-                        <h2 id="auth-title">أهلاً بعودتك</h2>
-                        <p>أكاديمية حمانة للعلوم الفيزيائية</p>
-                    </div>
-
-                    <div class="ui-seg">
-                        <button type="button" id="ui-tab-login" onclick="setAuthMode(false)" class="active" aria-pressed="true">تسجيل الدخول</button>
-                        <button type="button" id="ui-tab-register" onclick="setAuthMode(true)" aria-pressed="false">حساب جديد</button>
-                    </div>
+                <div class="ui-auth-panel">
+                    <h2 id="auth-title">تسجيل الدخول</h2>
 
                     <form class="ui-form" onsubmit="handleAuth(); return false;" novalidate>
                         <div class="ui-field" id="login-name-container">
@@ -305,7 +324,7 @@
 
                         <div class="ui-field hidden" id="level-container">
                             <label class="ui-label" for="user-level">المستوى الدراسي</label>
-                            <select id="user-level" class="ui-input">
+                            <select id="user-level" class="ui-input ui-level-select">
                                 <option value="" disabled selected>اختر مستواك</option>
                                 <option value="m_y1">السنة الأولى متوسط</option>
                                 <option value="m_y2">السنة الثانية متوسط</option>
@@ -343,7 +362,7 @@
                             <div class="ui-hint">اكتب اسمك ولقبك أولاً ثم اضغط عليها</div>
                         </div>
 
-                        <button type="submit" id="auth-action-btn" class="ui-btn ui-btn-primary">تسجيل الدخول</button>
+                        <button type="submit" id="auth-action-btn" class="ui-btn ui-btn-primary">دخول</button>
                     </form>
                 </div>
             </div>
@@ -539,38 +558,23 @@
             <div class="ui-scope ui-app">
                 <button type="button" id="return-admin-btn" onclick="returnToAdmin()" class="hidden ui-return"><i class="ph-bold ph-arrow-right"></i> وضع المراقبة: العودة للإدارة</button>
 
-                <header class="ui-topbar ui-home-only">
-                    <div class="ui-who">
-                        <h1>مرحبًا، <span id="display-username"></span></h1>
-                        <div class="ui-meta">
-                            <span id="student-level-display">أكاديمية حمانة</span>
-                            <span aria-hidden="true">·</span>
-                            <span><span id="progress-text-xp">0</span> نقطة</span>
-                            <span aria-hidden="true">·</span>
-                            <span id="student-rank-badge" class="ui-rank">مبتدئ</span>
+                <header class="ui-head">
+                    <div class="ui-head-row">
+                        <div class="ui-who ui-home-only">
+                            <h1>أهلا <span id="display-username"></span></h1>
+                            <div id="student-level-display" class="ui-meta">أكاديمية حمانة</div>
                         </div>
+                        <button type="button" onclick="closeUnit()" aria-label="رجوع إلى الرئيسية" class="ui-back ui-unit-only"><i class="ph-bold ph-arrow-right"></i></button>
+                        <button type="button" id="student-notif-btn" onclick="openSheet('ui-notif-sheet')" aria-label="الإشعارات" class="ui-bell">
+                            <i class="ph-bold ph-bell"></i>
+                            <span id="student-global-badge" class="ui-badge hidden">0</span>
+                        </button>
                     </div>
-                    <button type="button" id="student-notif-btn" onclick="openSheet('ui-notif-sheet')" aria-label="جديد المنصة" class="ui-iconbtn">
-                        <i class="ph-bold ph-bell"></i>
-                        <span id="student-global-badge" class="ui-badge hidden">0</span>
-                    </button>
-                </header>
-
-                <!-- راية البث المباشر للتلميذ (تظهر تلقائياً) -->
-                <button type="button" id="student-live-banner" onclick="openLiveStream()" class="hidden ui-live">
-                    <span class="ui-live-dot"></span>
-                    <span>الأستاذ في بث مباشر الآن</span>
-                    <span class="ui-live-cta">دخول</span>
-                </button>
-
-                <!-- رأس صفحة الوحدة -->
-                <div class="ui-unit-head">
-                    <button type="button" onclick="closeUnit()" aria-label="رجوع إلى الرئيسية" class="ui-iconbtn"><i class="ph-bold ph-arrow-right"></i></button>
-                    <div class="ui-unit-titles">
-                        <h1 id="ui-unit-title"></h1>
+                    <div class="ui-unit-only ui-unit-id"><span id="ui-unit-thumb" class="ui-thumb"></span><h2 id="ui-unit-title"></h2></div>
+                    <div id="ui-unit-spectrum" class="ui-unit-only"></div>
+                    <div class="ui-unit-only ui-unit-foot">
                         <div id="ui-unit-count"></div>
-                    </div>
-                    <div class="ui-pomo">
+                        <div class="ui-pomo">
                         <button type="button" id="pomodoro-toggle-btn" onclick="togglePomodoro()" aria-label="تشغيل أو إيقاف مؤقت التركيز" class="ui-pomo-play"><i class="ph-fill ph-play"></i></button>
                         <div class="ui-pomo-time">
                             <b id="pomodoro-timer-display" dir="ltr">45:00</b>
@@ -578,39 +582,41 @@
                         </div>
                         <button type="button" onclick="resetPomodoro()" aria-label="إعادة ضبط المؤقت"><i class="ph-bold ph-arrow-counter-clockwise"></i></button>
                     </div>
-                </div>
+                    </div>
+                </header>
 
-                <div id="ui-continue" class="ui-home-only"></div>
+                <!-- راية البث المباشر للتلميذ (تظهر تلقائياً) -->
+                <button type="button" id="student-live-banner" onclick="openLiveStream()" class="hidden ui-live">
+                    <span class="ui-live-dot"></span>
+                    <span>الأستاذ في بث مباشر الآن</span>
+                    <span class="ui-live-cta">ادخل</span>
+                </button>
 
-                <div class="ui-section-head ui-home-only">
-                    <h2>وحدات السنة</h2>
-                    <button type="button" onclick="toggleStudentSearch()" aria-label="بحث في الدروس" class="ui-iconbtn"><i class="ph-bold ph-magnifying-glass"></i></button>
-                </div>
-                <div id="ui-search-wrap" class="ui-search ui-home-only hidden">
-                    <input type="search" id="lesson-search" aria-label="البحث عن الدروس والتمارين" onkeyup="executeStudentSearch()" oninput="executeStudentSearch()" class="ui-input" placeholder="ابحث عن درس أو تمرين أو وحدة">
+                <div id="ui-search-wrap" class="ui-search ui-home-only">
+                    <i class="ph-bold ph-magnifying-glass" aria-hidden="true"></i>
+                    <input type="search" id="lesson-search" aria-label="البحث عن الدروس والتمارين" oninput="executeStudentSearch()" class="ui-input" placeholder="ابحث عن درس أو تمرين">
                 </div>
 
                 <div id="student-program-view"></div>
             </div>
 
-            <nav class="ui-scope ui-nav ui-home-only" aria-label="التنقل الرئيسي">
+            <nav class="ui-scope ui-nav" aria-label="التنقل الرئيسي">
                 <div class="ui-nav-brand"><img src="icon.png" alt="" width="44" height="44"><span>أكاديمية حمانة</span></div>
-                <button type="button" onclick="goStudentHome()" class="active" aria-current="page"><i class="ph-fill ph-house"></i> الرئيسية</button>
-                <button type="button" class="ui-nav-rank" onclick="openSheet('ui-rank-sheet')"><i class="ph-bold ph-trophy"></i> الترتيب</button>
-                <button type="button" id="student-chat-btn" onclick="openChat('admin')"><i class="ph-bold ph-chat-circle-dots"></i> اسأل الأستاذ<span id="student-chat-badge" class="ui-badge hidden">0</span></button>
+                <button type="button" onclick="goStudentHome()" class="active" aria-current="page"><i class="ph-bold ph-house"></i> الرئيسية</button>
+                <button type="button" id="student-chat-btn" onclick="openChat('admin')"><i class="ph-bold ph-chat-circle-dots"></i> الأستاذ</button>
+                <button type="button" onclick="openSheet('ui-rank-sheet')"><i class="ph-bold ph-trophy"></i> الترتيب</button>
                 <button type="button" id="student-settings-btn" onclick="openSettings()"><i class="ph-bold ph-user-circle"></i> حسابي</button>
-                <button type="button" class="ui-nav-theme" onclick="toggleDarkMode()"><i class="ph-bold ph-moon"></i> الوضع الليلي</button>
             </nav>
 
             <!-- لوحة الإشعارات -->
             <div id="ui-notif-sheet" class="ui-scope ui-sheet hidden" onclick="if (event.target === this) closeSheet(this.id)">
-                <div class="ui-sheet-panel" role="dialog" aria-label="جديد المنصة">
+                <div class="ui-sheet-panel" role="dialog" aria-label="الإشعارات">
                     <div class="ui-sheet-head">
-                        <h3>جديد المنصة</h3>
+                        <h3>الإشعارات</h3>
                         <button type="button" onclick="closeSheet('ui-notif-sheet')" aria-label="إغلاق"><i class="ph-bold ph-x"></i></button>
                     </div>
                     <div id="student-notifications-container" class="flex flex-col gap-2">
-                        <div class="ui-empty">لا توجد إشعارات جديدة</div>
+                        <div class="ui-empty">لا يوجد جديد</div>
                     </div>
                 </div>
             </div>
@@ -623,6 +629,7 @@
                         <button type="button" onclick="loadLeaderboard()" aria-label="تحديث الترتيب"><i class="ph-bold ph-arrows-clockwise"></i></button>
                         <button type="button" onclick="closeSheet('ui-rank-sheet')" aria-label="إغلاق"><i class="ph-bold ph-x"></i></button>
                     </div>
+                    <p class="ui-mine">نقاطك: <b id="progress-text-xp">0</b> <span id="student-rank-badge" class="ui-rank">مبتدئ</span></p>
                     <div id="leaderboard-container"></div>
                 </div>
             </div>
