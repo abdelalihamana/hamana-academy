@@ -1,5 +1,5 @@
 // سجل حضور البث المباشر: تسجيل التلميذ عند دخوله، وشاشة الأستاذ، والتصدير إلى Excel
-import { getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, onSnapshot, query, where, orderBy, limit, increment, serverTimestamp, getCountFromServer } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, deleteField, onSnapshot, query, where, orderBy, limit, increment, serverTimestamp, getCountFromServer } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 const BEAT_MS = 60000;   // كل دقيقة تُضاف دقيقة حضور ما دامت الغرفة ظاهرة على الشاشة
 const SESSIONS = 40;     // عدد الحصص المعروضة
@@ -15,6 +15,7 @@ const sessionRef = (id) => doc(db(), 'physics_db', 'public', 'liveSessions', id)
 const attendanceCol = (id) => collection(db(), 'physics_db', 'public', 'liveSessions', id, 'attendance');
 const rosterRef = (id) => doc(db(), 'physics_db', 'public', 'liveSessions', id, 'private', 'roster');
 const profilesCol = () => collection(db(), 'physics_db', 'public', 'profiles');
+const metaRef = () => doc(db(), 'physics_db', 'public', 'curriculum', 'meta');
 
 const me = () => window.currentUserRecord;
 const prettyName = (username) => String(username || '').replace(/_/g, ' ');
@@ -79,6 +80,8 @@ window.liveAttendance = { start, stop, saveRoster };
 let root = null;
 let stopWatching = null;
 let view = 0;   // يمنع عرض نتيجة وصلت بعد مغادرة الشاشة
+let afterDownload = null;   // ما يظهر بعد تنزيل الملف: 'ask' للتفريغ، أو 'live' ما دام البث جارياً
+let redraw = null;
 
 const el = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -118,6 +121,8 @@ const isOpen = () => root?.classList.contains('open');
 
 const leaveView = () => {
     view++;
+    afterDownload = null;
+    redraw = null;
     stopWatching?.();
     stopWatching = null;
 };
@@ -212,7 +217,8 @@ const showSession = async (session) => {
             const came = new Set(present.map((p) => p.id));
             const absent = Object.entries(roster || {}).filter(([id]) => !came.has(id))
                 .map(([id, level]) => ({ id, name: prettyName(id), level: levelName(level) })).sort(byName);
-            renderSession(session, present, absent, Boolean(roster));
+            redraw = () => renderSession(session, present, absent, Boolean(roster));
+            redraw();
         }, (error) => { if (turn === view) failed(error); });
     } catch (error) {
         if (turn === view) failed(error);
@@ -224,10 +230,11 @@ const renderSession = (session, present, absent, hasRoster) => {
     const top = el('div', 'at-top');
     top.append(
         button('at-btn', 'رجوع', showList),
-        button('at-btn at-primary', 'تنزيل Excel', () => download(session, present, absent))
+        button('at-btn at-primary', 'تنزيل Excel', () => downloadAndAsk(session, present, absent))
     );
     const nodes = [
         top,
+        ...askPanel(session),
         el('p', 'at-title', `${dayText(date)} · ${timeText(date)} · ${session.targets.map(levelName).join('، ')}`),
         el('p', 'at-summary', hasRoster ? `الحاضرون ${present.length} من ${present.length + absent.length}` : `الحاضرون ${present.length}`),
         el('h3', 'at-present', `الحاضرون (${present.length})`),
@@ -246,6 +253,59 @@ const renderSession = (session, present, absent, hasRoster) => {
     const scroll = body().scrollTop;
     body().replaceChildren(...nodes);
     body().scrollTop = scroll;
+};
+
+// ---------------- تفريغ السجل بعد تنزيله ----------------
+const downloadAndAsk = async (session, present, absent) => {
+    download(session, present, absent);
+    const turn = view;
+    let live = true;   // عند تعذر التأكد لا نعرض التفريغ
+    try {
+        const meta = (await getDoc(metaRef())).data() || {};
+        live = Boolean(meta.liveStreamUrl) && meta.liveSessionId === session.id;
+    } catch (error) {
+        console.error('Attendance:', error);
+        return;
+    }
+    if (turn !== view) return;
+    afterDownload = live ? 'live' : 'ask';
+    redraw?.();
+    body().scrollTop = 0;
+};
+
+const askPanel = (session) => {
+    if (!afterDownload) return [];
+    const box = el('div', 'at-ask');
+    if (afterDownload === 'live') {
+        box.append(el('p', '', 'البث ما زال جارياً. أنهِه أولاً، ثم نزّل الملف مرة أخرى لتفريغ السجل.'));
+        return [box];
+    }
+    const actions = el('div', 'at-actions');
+    actions.append(
+        button('at-btn at-danger', 'أفرغ سجل هذه الحصة', () => clearSession(session)),
+        button('at-btn', 'أبقِ السجل', () => { afterDownload = null; redraw?.(); })
+    );
+    box.append(el('p', '', 'تأكد أن ملف Excel ظهر في التنزيلات، ثم أفرغ السجل. لا يمكن استرجاعه بعد ذلك.'), actions);
+    return [box];
+};
+
+const clearSession = async (session) => {
+    leaveView();
+    const turn = view;
+    body().replaceChildren(el('p', 'at-empty', 'جارٍ تفريغ السجل...'));
+    try {
+        const snap = await getDocs(attendanceCol(session.id));
+        await Promise.all(snap.docs.map((d) => deleteDoc(doc(attendanceCol(session.id), d.id))));
+        await deleteDoc(rosterRef(session.id));
+        // تبقى وثيقة الحصة لأن رسائل دردشتها تحتها، لكنها تخرج من السجل
+        await updateDoc(sessionRef(session.id), { startedAt: deleteField(), targets: deleteField() });
+        window.showToast('تم تفريغ سجل الحصة', 'success');
+        if (turn === view) showList();
+    } catch (error) {
+        console.error('Attendance clear:', error);
+        window.showToast('تعذر تفريغ السجل. حاول مرة أخرى', 'error');
+        if (turn === view) showList();
+    }
 };
 
 // ---------------- ملف Excel (xlsx) دون مكتبات خارجية ----------------
