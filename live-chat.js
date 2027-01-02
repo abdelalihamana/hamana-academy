@@ -1,9 +1,10 @@
 // غرفة البث المباشر: الفيديو + دردشة فورية بين التلاميذ الحاضرين والأستاذ
-import { getFirestore, collection, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy, limitToLast, serverTimestamp, arrayUnion } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { getFirestore, collection, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy, limitToLast, serverTimestamp, arrayUnion, where, limit, writeBatch, getDocsFromServer } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 const MAX_LENGTH = 300;      // أقصى طول للرسالة
 const SHOWN_MESSAGES = 60;   // آخر الرسائل المعروضة
 const COOLDOWN_MS = 3000;    // مهلة التلميذ بين رسالتين
+const IMAGE_COOLDOWN_MS = 10000; // مهلة التلميذ بين صورتين
 
 
 // ملاحظة: app.js يُحمّل قبل هذا الملف، لذلك تطبيق Firebase مهيأ مسبقاً
@@ -17,6 +18,8 @@ const mutedCol = (id) => collection(db(), 'physics_db', 'public', 'liveSessions'
 let root = null;
 let state = null;            // حالة الغرفة المفتوحة
 let lastSentAt = 0;
+let lastImageAt = 0;
+let attachment = null;       // الصورة المرفقة بحقل الكتابة
 
 const me = () => window.currentUserRecord;
 const isTeacher = () => me()?.role === 'admin';
@@ -62,6 +65,7 @@ const build = () => {
             <div class="lr-title"><span class="lr-dot"></span> البث المباشر</div>
             <div class="lr-actions">
                 <button type="button" class="lr-btn" id="lr-toggle-chat" hidden></button>
+                <button type="button" class="lr-btn" id="lr-toggle-images" hidden></button>
                 <a class="lr-btn" id="lr-external" target="_blank" rel="noopener">نافذة خارجية</a>
                 <button type="button" class="lr-btn lr-close" id="lr-close">خروج</button>
             </div>
@@ -78,12 +82,22 @@ const build = () => {
                 <div class="lr-messages" id="lr-messages" aria-live="polite"></div>
                 <div class="lr-status" id="lr-status" hidden></div>
                 <form class="lr-form" id="lr-form">
-                    <input id="lr-input" type="text" autocomplete="off" maxlength="${MAX_LENGTH}" placeholder="اكتب سؤالك أو تعليقك..." aria-label="رسالة الدردشة">
+                    <input id="lr-input" type="text" autocomplete="off" maxlength="${MAX_LENGTH}" placeholder="اكتب رسالتك..." aria-label="رسالة الدردشة">
                     <button type="submit" id="lr-send">إرسال</button>
                 </form>
             </section>
         </div>`;
     document.body.appendChild(root);
+
+    attachment = window.chatImages?.composer() || null;
+    if (attachment) {
+        const form = root.querySelector('#lr-form');
+        form.before(attachment.preview);
+        form.prepend(attachment.pick, attachment.input);
+    }
+    root.querySelector('#lr-toggle-images').addEventListener('click', toggleImages);
+    // الضغط على صورة أو زر داخل الرسائل لا يُغلق لوحة المفاتيح، فلا تتحرك القائمة وتضيع الضغطة
+    root.querySelector('#lr-messages').addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
 
     root.querySelector('#lr-close').addEventListener('click', () => window.closeLiveRoom());
     root.querySelector('#lr-form').addEventListener('submit', (e) => { e.preventDefault(); send(); });
@@ -110,12 +124,13 @@ window.openLiveRoom = () => {
     if (!root) build();
     if (state) return;
 
-    state = { url: null, sessionId: null, ended: false, chatClosed: false, muted: false, mutedUsers: new Set(), messages: [], roomSubs: [], metaSub: null, loadError: false };
+    state = { url: null, sessionId: null, ended: false, chatClosed: false, studentImages: false, muted: false, mutedUsers: new Set(), thumbs: new Map(), messages: [], roomSubs: [], metaSub: null, loadError: false };
 
     history.pushState({ ...history.state, modalOpen: 'live-room' }, '');
     root.classList.add('flex');
     document.body.style.overflow = 'hidden';
     $('lr-input').value = '';
+    attachment?.clear();
     render();
 
     state.metaSub = onSnapshot(metaRef(), (snap) => {
@@ -140,6 +155,8 @@ window.openLiveRoom = () => {
 window.closeLiveRoom = (isFromPopState = false) => {
     if (!state) return;
     state.metaSub?.();
+    window.chatImages?.closeViewer();
+    attachment?.clear();
     leaveSession();
     state = null;
     root.classList.remove('flex');
@@ -180,7 +197,8 @@ const leaveSession = () => {
 const joinSession = (sessionId) => {
     if (sessionId === state.sessionId) return;
     leaveSession();
-    Object.assign(state, { sessionId, messages: [], chatClosed: false, muted: false, mutedUsers: new Set(), loadError: false });
+    attachment?.clear();
+    Object.assign(state, { sessionId, messages: [], thumbs: new Map(), chatClosed: false, studentImages: false, muted: false, mutedUsers: new Set(), loadError: false });
     if (!sessionId) return;
     window.liveVoice?.attach(sessionId);
     window.liveAttendance?.start(sessionId);
@@ -193,6 +211,7 @@ const joinSession = (sessionId) => {
 
     state.roomSubs.push(onSnapshot(roomRef(sessionId), (snap) => {
         state.chatClosed = snap.data()?.chatClosed === true;
+        state.studentImages = snap.data()?.studentImages === true;
         render();
     }, onError));
 
@@ -243,6 +262,18 @@ const render = () => {
     toggle.hidden = !isTeacher() || !state.sessionId;
     toggle.textContent = state.chatClosed ? 'تشغيل الدردشة' : 'إيقاف الدردشة';
 
+    const imagesButton = $('lr-toggle-images');
+    imagesButton.hidden = !attachment || !isTeacher() || !state.sessionId;
+    imagesButton.textContent = state.studentImages ? 'منع الصور' : 'السماح بالصور';
+    imagesButton.title = state.studentImages ? 'منع التلاميذ من إرسال الصور' : 'السماح للتلاميذ بإرسال الصور';
+
+    if (attachment) {
+        const canAttach = Boolean(state.sessionId) && (isTeacher() || state.studentImages);
+        attachment.pick.hidden = !canAttach;
+        attachment.pick.disabled = Boolean(reason);
+        if (!canAttach || reason) attachment.clear();
+    }
+
     const box = $('lr-messages');
     const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
     const oldTop = box.scrollTop;
@@ -258,9 +289,16 @@ const render = () => {
         const mine = m.sender === me().username;
         const item = el('div', `lr-msg${fromTeacher ? ' lr-teacher' : ''}${mine ? ' lr-mine' : ''}`);
         item.appendChild(el('div', 'lr-name', fromTeacher ? 'الأستاذ' : prettyName(m.sender)));
-        const text = el('div', 'lr-text', m.text);
-        text.dir = 'auto';
-        item.appendChild(text);
+        if (m.image && window.chatImages) {
+            // نحتفظ بالصورة نفسها بين التحديثات حتى لا ترمش
+            if (!state.thumbs.has(m.id)) state.thumbs.set(m.id, window.chatImages.thumb(m.image));
+            item.appendChild(state.thumbs.get(m.id));
+        }
+        if (m.text) {
+            const text = el('div', 'lr-text', m.text);
+            text.dir = 'auto';
+            item.appendChild(text);
+        }
 
         if (isTeacher()) {
             const tools = el('div', 'lr-tools');
@@ -287,6 +325,41 @@ const render = () => {
     box.scrollTop = nearBottom ? box.scrollHeight : oldTop;
 };
 
+// حذف صور دردشة البثوث المنتهية لتفريغ التخزين (البث الجاري لا يُمس)
+const deleteEndedImages = async (progress) => {
+    const meta = (await getDoc(metaRef())).data() || {};
+    const running = meta.liveStreamUrl ? meta.liveSessionId : null;
+    const all = await getDocsFromServer(collection(db(), 'physics_db', 'public', 'liveSessions'));
+    const ended = all.docs.filter((d) => d.id !== running);
+    let deleted = 0;
+    for (let i = 0; i < ended.length; i++) {
+        progress(`جارٍ الحذف... البث ${i + 1} من ${ended.length}`);
+        // رسائل الصور فقط، على دفعات
+        const withImage = query(messagesCol(ended[i].id), where('image', '>', ''), limit(30));
+        for (;;) {
+            const snap = await getDocsFromServer(withImage);
+            if (snap.empty) break;
+            const batch = writeBatch(db());
+            snap.forEach((d) => batch.delete(d.ref));
+            await batch.commit();
+            deleted += snap.size;
+        }
+    }
+    return deleted;
+};
+
+window.askDeleteLiveImages = () => {
+    const host = document.getElementById('live-images-confirm');
+    if (me()?.role !== 'admin' || !window.chatImages || !host || host.firstChild) return;
+    host.appendChild(window.chatImages.confirmBar(
+        'ستُحذف صور دردشة كل البثوث المنتهية، مع التعليق المرفق بكل صورة. لا يمكن استرجاعها. صور البث الجاري لا تُحذف.',
+        async (progress) => {
+            const count = await deleteEndedImages(progress);
+            window.showToast(count ? `حُذفت صور البثوث المنتهية (العدد: ${count})` : 'لا توجد صور في البثوث المنتهية', 'success');
+        }));
+    host.scrollIntoView({ block: 'center', behavior: 'smooth' });
+};
+
 const run = (promise) => promise.catch((error) => {
     console.error(error);
     window.showToast('تعذر تنفيذ الإجراء', 'error');
@@ -294,31 +367,42 @@ const run = (promise) => promise.catch((error) => {
 
 const toggleChat = () => run(setDoc(roomRef(state.sessionId), { chatClosed: !state.chatClosed }, { merge: true }));
 
+const toggleImages = () => run(setDoc(roomRef(state.sessionId), { studentImages: !state.studentImages }, { merge: true }));
+
 const send = async () => {
     if (!state || blockReason()) return;
+    if (attachment?.busy) return window.showToast('انتظر قليلاً، الصورة قيد التجهيز', 'error');
     const input = $('lr-input');
     const text = input.value.trim().slice(0, MAX_LENGTH);
-    if (!text) return;
+    const image = attachment?.data || '';
+    if (!text && !image) return;
 
     if (!isTeacher()) {
         const wait = COOLDOWN_MS - (Date.now() - lastSentAt);
         if (wait > 0) return window.showToast(`انتظر ${Math.ceil(wait / 1000)} ثوانٍ قبل الرسالة التالية`, 'error');
+        const imageWait = image ? IMAGE_COOLDOWN_MS - (Date.now() - lastImageAt) : 0;
+        if (imageWait > 0) return window.showToast(`انتظر ${Math.ceil(imageWait / 1000)} ثوانٍ قبل الصورة التالية`, 'error');
     }
     lastSentAt = Date.now();
+    if (image) lastImageAt = Date.now();
     input.value = '';
+    attachment?.clear();
+    const sessionId = state.sessionId;
     const box = $('lr-messages');
     box.scrollTop = box.scrollHeight;
 
     try {
-        await addDoc(messagesCol(state.sessionId), {
+        const message = {
             sender: me().username,
             role: isTeacher() ? 'admin' : 'student',
             text,
             createdAt: serverTimestamp()
-        });
+        };
+        if (image) message.image = image;
+        await addDoc(messagesCol(sessionId), message);
     } catch (error) {
         console.error('Send error:', error);
         if (!input.value) input.value = text;
-        window.showToast('لم تُرسل الرسالة. تأكد من الاتصال', 'error');
+        window.showToast(image ? 'لم تُرسل الصورة. اخترها من جديد' : 'لم تُرسل الرسالة. تأكد من الاتصال', 'error');
     }
 };
