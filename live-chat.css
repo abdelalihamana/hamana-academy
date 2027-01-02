@@ -9,6 +9,15 @@
 .lr-actions { display: flex; gap: 6px; }
 .lr-btn { padding: 8px 10px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font: 700 13px var(--ui-font, sans-serif); text-decoration: none; cursor: pointer; white-space: nowrap; }
 .lr-close { background: #7f1d1d; border-color: #991b1b; }
+/* على الهاتف الضيق تلتف أزرار الرأس ولا تخرج من الشاشة */
+.lr-header { flex-wrap: wrap; }
+.lr-actions { flex-wrap: wrap; margin-inline-start: auto; }
+@media (max-width: 430px) {
+    .lr-header { gap: 6px; padding: 8px; }
+    .lr-title { gap: 6px; font-size: 14px; }
+    .lr-actions { gap: 4px; }
+    .lr-btn { padding: 7px; font-size: 11px; }
+}
 
 .lr-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .lr-video { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 45%; background: #000; flex-shrink: 0; }
