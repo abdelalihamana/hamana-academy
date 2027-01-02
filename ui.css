@@ -1,7 +1,7 @@
 /* ui.css — الترحيب، الدخول، التسجيل، واجهة التلميذ */
 
 :root {
-    --ui-font: 'Baloo Bhaijaan 2', sans-serif;
+    --ui-font: 'Kufam', sans-serif;
     --ui-bg: #F2F7F5; --ui-surface: #FFFFFF; --ui-text: #10243E; --ui-muted: #556579; --ui-placeholder: #8795A8;
     --ui-border: #DDE7E3; --ui-track: #D3DCD9; --ui-seg: #DFEBE6; --ui-soft: #F2F7F5; --ui-soft-text: #455569;
     --ui-navy: #10243E; --ui-navy-muted: #C5D1DF; --ui-gold: #F0B53A;
@@ -574,6 +574,9 @@ html.dark .ui-theme .ph-sun { display: block; }
     #admin-screen .ui-badge { border-color: var(--ui-bg); }
     .ui-admin-home { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
     .ui-accounts { padding: 22px; }
+    #admin-accounts-section table { min-width: 0; white-space: normal; }
+    #admin-accounts-section th, #admin-accounts-section td { padding: 12px 6px; }
+    #admin-accounts-section td:nth-child(6) > div { flex-wrap: wrap; max-width: 220px; margin-inline-start: auto; }
     #admin-program-view .ui-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
     .ui-cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
 }
