@@ -1,8 +1,17 @@
 // الصور في الدردشة: تصغير قبل الإرسال، معاينة، تكبير، وتأكيد الحذف
 // تُحفظ الصورة داخل رسالة Firestore نفسها (بعد ضغطها) فلا حاجة إلى خدمة تخزين مدفوعة
-const MAX_DATA = 400000;                 // أقصى طول للصورة المحفوظة (يطابق قواعد Firestore)
-const MAX_FILE = 25 * 1024 * 1024;       // أكبر ملف نقبله من الهاتف قبل التصغير
-const SAFE_IMAGE = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/;
+const MAX_DATA = 400000;                 // أقصى طول للصورة الثابتة (يطابق قواعد Firestore)
+const MAX_GIF = 900000;                  // أقصى طول لصورة GIF المتحركة (يطابق القواعد)
+const MAX_FILE = 60 * 1024 * 1024;       // أكبر ملف نقبله من الجهاز قبل التصغير
+const SAFE_IMAGE = /^data:image\/(jpeg|gif);base64,[A-Za-z0-9+/]+={0,2}$/;
+
+// أدوات لصيغ لا يفتحها المتصفح وحده، تُحمَّل عند الحاجة فقط (مع بصمة تمنع تغيير محتواها)
+const CDN = 'https://cdn.jsdelivr.net/npm/';
+const LIBS = {
+    heic: ['heic-to@1.6.7/dist/iife/heic-to.js', 'sha384-f0j56i/85T2+bZ9Y5sSaw7lvxHImEr3LuncAm2tNkfvJdhfcNBPj7ES//QWvXCYC'],
+    pako: ['pako@1.0.11/dist/pako_inflate.min.js', 'sha384-eVEAceNXm4nXk77ToJFE5Yyd50iOqdwXwefI35sH/rqeSTw99+DhTt4CzWZU+xBz'],
+    utif: ['utif2@4.1.0/UTIF.js', 'sha384-3OkDLvanKP4HEK1kZmzFAw1sP4497oBXn/T0TdPKCWFbsKvPh5VZ1vQciyrv/EXb']
+};
 
 const el = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -20,7 +29,8 @@ const icon = (name) => el('i', `ph-bold ${name}`);
 const toast = (message) => window.showToast?.(message, 'error');
 
 // لا نعرض إلا الصور التي أنتجها هذا الملف
-const isValid = (data) => typeof data === 'string' && data.length <= MAX_DATA && SAFE_IMAGE.test(data);
+const isValid = (data) => typeof data === 'string' && data.length <= MAX_GIF && SAFE_IMAGE.test(data)
+    && (data.startsWith('data:image/gif') || data.length <= MAX_DATA);
 
 const load = (file) => new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -30,15 +40,70 @@ const load = (file) => new Promise((resolve, reject) => {
     image.src = url;
 });
 
-const compress = async (file) => {
-    if (file.size > MAX_FILE) throw new Error('size');
-    const image = await load(file);
+const scripts = new Map();
+const script = ([path, integrity]) => {
+    if (!scripts.has(path)) {
+        scripts.set(path, new Promise((resolve, reject) => {
+            const node = document.createElement('script');
+            node.src = CDN + path;
+            node.integrity = integrity;
+            node.crossOrigin = 'anonymous';
+            node.onload = resolve;
+            node.onerror = () => { node.remove(); scripts.delete(path); reject(new Error('library')); };
+            document.head.appendChild(node);
+        }));
+    }
+    return scripts.get(path);
+};
+
+// صور TIFF (من الماسح الضوئي غالباً)
+const decodeTiff = async (file) => {
+    await script(LIBS.pako);
+    await script(LIBS.utif);
+    const buffer = await file.arrayBuffer();
+    const pages = window.UTIF.decode(buffer);
+    const width = (page) => page.t256?.[0] || 0;
+    const page = pages.reduce((best, next) => (width(next) > width(best) ? next : best), pages[0]);
+    if (!page || !width(page) || width(page) * (page.t257?.[0] || 0) > 60e6) throw new Error('decode');
+    window.UTIF.decodeImage(buffer, page, pages);
+    const pixels = window.UTIF.toRGBA8(page);
+    const canvas = document.createElement('canvas');
+    canvas.width = page.width;
+    canvas.height = page.height;
+    canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(pixels.buffer, pixels.byteOffset, page.width * page.height * 4), page.width, page.height), 0, 0);
+    return canvas;
+};
+
+// نجرّب المتصفح أولاً، ثم أدوات HEIC و TIFF
+const decode = async (file, head) => {
+    try {
+        return await load(file);
+    } catch (error) {
+        if (head.slice(4, 8) === 'ftyp' && /^(heic|heix|hevc|hevx|heim|heis|mif1|msf1)/.test(head.slice(8, 12))) {
+            await script(LIBS.heic);
+            return load(await window.HeicTo({ blob: file, type: 'image/jpeg', quality: .92 }));
+        }
+        if (head.startsWith('II*\u0000') || head.startsWith('MM\u0000*')) return decodeTiff(file);
+        throw error;
+    }
+};
+
+const toJpeg = (image, vector) => {
+    // بعض صور SVG بلا أبعاد، فنعطيها مقاساً
+    let width = image.naturalWidth || image.width || 1024;
+    let height = image.naturalHeight || image.height || 1024;
+    // الرسوم المتجهة تُكبَّر دون أن تفقد وضوحها
+    if (vector) {
+        const grow = 1600 / Math.max(width, height);
+        width *= grow;
+        height *= grow;
+    }
     const canvas = document.createElement('canvas');
     // نبدأ بأوضح نسخة ثم نصغّر حتى تدخل في الحد
     for (const [side, quality] of [[1600, .75], [1280, .7], [1024, .65], [800, .6], [640, .55], [480, .5]]) {
-        const scale = Math.min(1, side / Math.max(image.naturalWidth, image.naturalHeight));
-        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        const scale = Math.min(1, side / Math.max(width, height));
+        canvas.width = Math.max(1, Math.round(width * scale));
+        canvas.height = Math.max(1, Math.round(height * scale));
         const context = canvas.getContext('2d');
         context.fillStyle = '#fff';      // خلفية بيضاء للصور الشفافة
         context.fillRect(0, 0, canvas.width, canvas.height);
@@ -47,6 +112,37 @@ const compress = async (file) => {
         if (isValid(data)) return data;
     }
     throw new Error('size');
+};
+
+const dataUrl = (blob) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+});
+
+// أكثر من إطار واحد = صورة متحركة
+const isAnimated = async (file) => {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let frames = 0;
+    for (let i = 0; i < bytes.length - 2 && frames < 2; i++) {
+        if (bytes[i] === 0x21 && bytes[i + 1] === 0xF9 && bytes[i + 2] === 4) frames++;
+    }
+    return frames > 1;
+};
+
+// تجهيز أي صورة: still تعني أن الصورة المتحركة كبيرة فصارت ثابتة
+const prepare = async (file) => {
+    if (file.size > MAX_FILE) throw new Error('size');
+    const head = String.fromCharCode(...new Uint8Array(await file.slice(0, 12).arrayBuffer()));
+    const image = await decode(file, head);
+    const gif = head.startsWith('GIF8');
+    // GIF الصغيرة تُرسل كما هي حتى تبقى متحركة
+    if (gif && file.size * 4 / 3 < MAX_GIF && image.naturalWidth <= 2000 && image.naturalHeight <= 2000) {
+        const data = await dataUrl(new Blob([file], { type: 'image/gif' }));
+        if (isValid(data)) return { data, still: false };
+    }
+    return { data: toJpeg(image, file.type === 'image/svg+xml'), still: gif && await isAnimated(file) };
 };
 
 // ===== تكبير الصورة =====
@@ -77,7 +173,7 @@ const openViewer = (data) => {
 
     const download = el('a', 'ci-viewer-btn', 'تنزيل');
     download.href = data;
-    download.download = `hamana-${Date.now()}.jpg`;
+    download.download = `hamana-${Date.now()}.${data.startsWith('data:image/gif') ? 'gif' : 'jpg'}`;
     const bar = el('div', 'ci-viewer-bar');
     bar.append(download, button('ci-viewer-btn', 'إغلاق', closeViewer));
 
@@ -113,7 +209,7 @@ const composer = () => {
 
     const input = el('input');
     input.type = 'file';
-    input.accept = 'image/*';
+    input.accept = 'image/*,.heic,.heif,.tif,.tiff';
     input.hidden = true;
 
     const pick = button('ci-attach', undefined, () => input.click());
@@ -148,17 +244,18 @@ const composer = () => {
         small.hidden = true;
         note.textContent = 'جارٍ تجهيز الصورة...';
         try {
-            const result = await compress(file);
+            const result = await prepare(file);
             if (mine !== token) return;
-            data = result;
+            data = result.data;
             busy = false;
-            small.src = result;
+            small.src = data;
             small.hidden = false;
-            note.textContent = 'اضغط «إرسال» لإرسال الصورة';
+            note.textContent = result.still ? 'الصورة المتحركة كبيرة، ستُرسل ثابتة' : 'اضغط «إرسال» لإرسال الصورة';
         } catch (error) {
+            console.error('Image error:', error);
             if (mine !== token) return;
             clear();
-            toast('تعذر تجهيز هذه الصورة. جرّب صورة أخرى');
+            toast(error?.message === 'library' ? 'تعذر تحميل أداة تحويل هذه الصيغة. تأكد من الاتصال' : 'تعذر تجهيز هذه الصورة. جرّب صورة أخرى');
         }
     });
 
@@ -190,4 +287,4 @@ const confirmBar = (message, onConfirm) => {
     return bar;
 };
 
-window.chatImages = { isValid, compress, thumb, composer, confirmBar, closeViewer };
+window.chatImages = { isValid, prepare, thumb, composer, confirmBar, closeViewer };
