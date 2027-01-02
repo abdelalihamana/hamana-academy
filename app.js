@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { getFirestore, doc, setDoc, getDoc, collection, onSnapshot, updateDoc, deleteDoc, increment, writeBatch, query, limit, orderBy, getDocs, where, startAfter, startAt, documentId, getCountFromServer, deleteField } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { getFirestore, doc, setDoc, getDoc, collection, onSnapshot, updateDoc, deleteDoc, increment, writeBatch, query, limit, orderBy, getDocs, where, startAfter, startAt, documentId, getCountFromServer, deleteField, limitToLast, getDocsFromServer } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import { getMessaging, getToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-messaging.js";
 // أول فتح بعد التحديث: قد تظهر صفحة قديمة محفوظة في الجهاز، فنمسحها ونعيد التحميل مرة واحدة
 try {
@@ -2259,6 +2259,91 @@ const startStudentListeners = () => {
     });
 };
 
+// ===== الدردشة الخاصة بين الأستاذ والتلميذ =====
+let chatAttachment = null;      // الصورة المرفقة بحقل الكتابة
+let chatThumbs = new Map();
+
+const setupChatTools = () => {
+    const modal = document.getElementById('chat-modal');
+    if (!chatAttachment && window.chatImages) {
+        chatAttachment = window.chatImages.composer();
+        const footer = document.getElementById('chat-footer');
+        footer.before(chatAttachment.preview);
+        footer.prepend(chatAttachment.pick, chatAttachment.input);
+    }
+    chatAttachment?.clear();
+    chatThumbs = new Map();
+    modal.querySelector('.ci-confirm')?.remove();
+    // حذف الدردشة من صلاحيات الأستاذ وحده
+    document.getElementById('chat-clear-btn')?.classList.toggle('hidden', window.currentUserRecord.role !== 'admin' || !window.chatImages);
+};
+
+// حذف كل رسائل وصور دردشة تلميذ على دفعات
+const deleteChatMessages = async (chatRoomId, onBatch) => {
+    const messagesRef = collection(db, chatsPath, chatRoomId, 'messages');
+    let deleted = 0;
+    for (;;) {
+        const snapshot = await getDocsFromServer(query(messagesRef, limit(50)));
+        if (snapshot.empty) break;
+        const batch = writeBatch(db);
+        snapshot.forEach(d => batch.delete(d.ref));
+        await batch.commit();
+        deleted += snapshot.size;
+        onBatch?.(deleted);
+    }
+    await setDoc(doc(db, chatsPath, chatRoomId), { unreadAdmin: 0, unreadStudent: 0 }, { merge: true });
+    return deleted;
+};
+
+window.askDeleteChat = () => {
+    const chatRoomId = window.activeChatUser;
+    const modal = document.getElementById('chat-modal');
+    if (window.currentUserRecord?.role !== 'admin' || !chatRoomId || modal.querySelector('.ci-confirm')) return;
+    const bar = window.chatImages.confirmBar(
+        `ستُحذف كل رسائل وصور دردشة ${chatRoomId.replace(/_/g, ' ')} نهائياً، من عندك ومن عند التلميذ.`,
+        async (progress) => {
+            const count = await deleteChatMessages(chatRoomId, done => progress(`جارٍ الحذف... ${done} رسالة`));
+            showToast(count ? `حُذفت الدردشة (${count} رسالة)` : 'الدردشة فارغة أصلاً', "success");
+        });
+    document.getElementById('chat-messages').before(bar);
+};
+
+window.askDeleteAllChats = () => {
+    const host = document.getElementById('all-chats-confirm');
+    if (window.currentUserRecord?.role !== 'admin' || !window.chatImages || host.firstChild) return;
+    host.appendChild(window.chatImages.confirmBar(
+        'ستُحذف كل الدردشات الخاصة مع جميع التلاميذ، برسائلها وصورها وإعلاناتك الجماعية. لا يمكن استرجاعها.',
+        async (progress) => {
+            const chats = await getDocsFromServer(collection(db, chatsPath));
+            let messages = 0;
+            for (let i = 0; i < chats.docs.length; i++) {
+                progress(`جارٍ الحذف... الدردشة ${i + 1} من ${chats.docs.length}`);
+                messages += await deleteChatMessages(chats.docs[i].id);
+            }
+            showToast(messages ? `حُذفت ${messages} رسالة من الدردشات الخاصة` : 'لا توجد رسائل لحذفها', "success");
+        }));
+    host.scrollIntoView({ block: 'center', behavior: 'smooth' });
+};
+
+// زر حذف صورة واحدة عند الأستاذ: ضغطتان حتى لا تُحذف بالخطأ
+const deleteImageButton = (messageRef) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'ci-delete-one';
+    button.textContent = 'حذف الصورة';
+    let armed = false;
+    button.addEventListener('click', async () => {
+        if (!armed) {
+            armed = true;
+            button.textContent = 'اضغط مرة أخرى للحذف';
+            setTimeout(() => { armed = false; button.textContent = 'حذف الصورة'; }, 3000);
+            return;
+        }
+        try { await deleteDoc(messageRef); } catch (e) { console.error(e); showToast("تعذر حذف الصورة", "error"); }
+    });
+    return button;
+};
+
 window.openChat = async (targetUser) => {
     window.activeChatUser = targetUser; 
     let displayTarget = window.currentUserRecord.role === 'admin' ? targetUser.replace(/_/g, ' ') : "الأستاذ";
@@ -2268,6 +2353,7 @@ window.openChat = async (targetUser) => {
 
     const modal = document.getElementById('chat-modal');
     modal.classList.remove('hidden'); modal.classList.add('flex');
+    setupChatTools();
     
     let chatRoomId = window.currentUserRecord.role === 'admin' ? targetUser : window.currentUserRecord.username;
     let messagesRef = collection(db, chatsPath, chatRoomId, 'messages');
@@ -2277,7 +2363,7 @@ window.openChat = async (targetUser) => {
 
     if(unsubscribeChat) unsubscribeChat();
     
-    const q = query(messagesRef, orderBy("timestamp", "asc"), limit(100));
+    const q = query(messagesRef, orderBy("timestamp", "asc"), limitToLast(100));   // أحدث الرسائل
     
     unsubscribeChat = onSnapshot(q, (snapshot) => {
         let msgs = []; snapshot.forEach(d => msgs.push({ id: d.id, ...d.data() }));
@@ -2295,12 +2381,22 @@ window.openChat = async (targetUser) => {
                 textColor = 'text-amber-900 dark:text-amber-400 font-black';
             }
 
-            chatHtml += `<div class="chat-bubble ${bubbleClass} ${alignment} shadow-sm transition hover:shadow-md"><p class="text-[14px] whitespace-pre-wrap break-words ${textColor}" dir="auto">${escapeHtml(m.text)}</p></div>`;
+            const textHtml = m.text ? `<p class="text-[14px] whitespace-pre-wrap break-words ${textColor}" dir="auto">${escapeHtml(m.text)}</p>` : '';
+            const imageHtml = m.image ? '<div class="ci-slot"></div>' : '';
+            chatHtml += `<div class="chat-bubble ${bubbleClass} ${alignment} shadow-sm transition hover:shadow-md">${imageHtml}${textHtml}</div>`;
         });
         
         const msgBox = document.getElementById('chat-messages');
         if(msgBox) {
             msgBox.innerHTML = chatHtml || `<div class="h-full flex flex-col items-center justify-center opacity-50"><i class="ph-fill ph-hand-waving text-6xl text-slate-400 mb-3"></i><div class="text-center text-slate-500 font-bold bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm text-sm">أهلاً بك! يمكنك المراسلة هنا.</div></div>`;
+            // الصور تُضاف كعناصر، لا كنص داخل الصفحة
+            const slots = msgBox.querySelectorAll('.ci-slot');
+            msgs.filter(m => m.image).forEach((m, i) => {
+                if (!window.chatImages) return;
+                if (!chatThumbs.has(m.id)) chatThumbs.set(m.id, window.chatImages.thumb(m.image));
+                slots[i].appendChild(chatThumbs.get(m.id));
+                if (window.currentUserRecord.role === 'admin') slots[i].appendChild(deleteImageButton(doc(messagesRef, m.id)));
+            });
             msgBox.scrollTop = msgBox.scrollHeight;
         }
         if (window.activeChatUser) setDoc(doc(db, chatsPath, chatRoomId), { [window.currentUserRecord.role === 'admin' ? 'unreadAdmin' : 'unreadStudent']: 0 }, { merge: true });
@@ -2315,13 +2411,17 @@ window.closeChat = (isFromPopState = false) => {
     }
     if(unsubscribeChat) unsubscribeChat(); 
     window.activeChatUser = null; 
+    window.chatImages?.closeViewer();
+    chatAttachment?.clear();
     
     if (!isFromPopState && history.state && history.state.modalOpen === 'chat-modal') history.back();
 };
 
 window.sendChatMessage = async () => {
     let inputEl = document.getElementById('chat-input'); let text = inputEl.value.trim();
-    if(!text) return; 
+    if (chatAttachment?.busy) return showToast("انتظر قليلاً، الصورة قيد التجهيز", "error");
+    const image = chatAttachment?.data || '';
+    if(!text && !image) return; 
     
     let btn = document.getElementById('send-msg-btn'); const origHtml = btn.innerHTML;
     btn.disabled = true; btn.innerHTML = '<i class="ph-bold ph-spinner animate-spin"></i>';
@@ -2329,7 +2429,10 @@ window.sendChatMessage = async () => {
     try {
         let chatRoomId = window.currentUserRecord.role === 'admin' ? window.activeChatUser : window.currentUserRecord.username;
         let chatDocRef = doc(db, chatsPath, chatRoomId); let messagesRef = collection(db, chatsPath, chatRoomId, 'messages');
-        await setDoc(doc(messagesRef, Date.now().toString()), { sender: window.currentUserRecord.role, text: text, timestamp: Date.now() });
+        const message = { sender: window.currentUserRecord.role, text: text, timestamp: Date.now() };
+        if (image) message.image = image;
+        await setDoc(doc(messagesRef, Date.now().toString()), message);
+        if (image && chatAttachment.data === image) chatAttachment.clear();
         await setDoc(chatDocRef, { [window.currentUserRecord.role === 'admin' ? 'unreadStudent' : 'unreadAdmin']: increment(1) }, { merge: true });
         inputEl.value = ''; setTimeout(() => { const msgBox = document.getElementById('chat-messages'); if(msgBox) msgBox.scrollTop = msgBox.scrollHeight; }, 100);
     } catch(e) { console.error(e); showToast("فشل الإرسال. تأكد من اتصالك بالإنترنت", "error"); }
@@ -3021,11 +3124,7 @@ if (studentObj && studentObj.data?.approved === true) {
     });
 }
             try {
-                const messagesRef = collection(db, chatsPath, username, 'messages');
-                const q = query(messagesRef, limit(100)); 
-                const querySnapshot = await getDocs(q);
-                querySnapshot.forEach(async (d) => { await deleteDoc(d.ref); });
-                await setDoc(doc(db, chatsPath, username), { unreadAdmin: 0, unreadStudent: 0 }, { merge: true });
+                await deleteChatMessages(username);
             } catch(chatError) {}
             
             showToast(`تمت ترقية ${studentName} إلى ${upgradeInfo.name} وتنظيف المساحة بنجاح! 🚀`, "success");
